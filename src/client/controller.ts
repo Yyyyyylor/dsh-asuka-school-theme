@@ -4,6 +4,7 @@ import {
   clampOpacity,
   DEFAULT_ASUKA_SETTINGS,
   isAsukaMode,
+  isWallpaperPeriodPreference,
   millisecondsUntilNextWallpaperPeriod,
   resolveAsukaPresentationMode,
   resolveWallpaperPeriod,
@@ -23,8 +24,8 @@ export interface AsukaThemeController {
   setWallpaperPeriod(value: WallpaperPeriodPreference): void
   setOpacity(value: number): void
   setBlur(value: number): void
-  previewOpacity(value: number): void
-  previewBlur(value: number): void
+  previewOpacity(value: number | undefined): void
+  previewBlur(value: number | undefined): void
   setDecorativeDetails(value: boolean): void
   setReduceMotion(value: boolean): void
   reset(): void
@@ -39,15 +40,61 @@ interface AsukaThemeControllerOptions {
 /** Single source of truth for the Quick Row, Settings page, presentation, and wallpaper layer. */
 export function createAsukaThemeController(options: AsukaThemeControllerOptions): AsukaThemeController {
   const { settings, syncView } = options
-  let current = DEFAULT_ASUKA_SETTINGS
-  let wallpaperTimer: ReturnType<typeof setTimeout> | undefined
-  let pendingScene: AsukaThemeSettings | undefined
+  type Field = keyof AsukaThemeSettings
+  type RangeField = 'wallpaperOpacity' | 'wallpaperBlurPx'
+  interface QueuedWrite {
+    keys: readonly Field[]
+    patch: Partial<AsukaThemeSettings> | null
+    send: () => Promise<boolean>
+  }
+  const fields = Object.keys(DEFAULT_ASUKA_SETTINGS) as Field[]
+  const pending = new Map<number, QueuedWrite>()
+  const lastWriteByField = new Map<Field, number>()
+  const failedFields = new Set<Field>()
+  const previews: Partial<Record<RangeField, number>> = {}
+  let generation = 0
+  let draining = false
+  let sceneTimer: ReturnType<typeof setTimeout> | undefined
   let applied: { settings: AsukaThemeSettings, period: WallpaperPeriod, presentationMode: AsukaMode } | undefined
   let disposed = false
 
-  const syncScene = (fromTimer = false): void => {
+  const cancelSceneTimer = (): void => {
+    if (sceneTimer !== undefined) clearTimeout(sceneTimer)
+    sceneTimer = undefined
+  }
+
+  const syncFromSettings = (reselectWallpaper = false): void => {
     if (disposed) return
-    const period = resolveWallpaperPeriod(current.wallpaperPeriod)
+    const snapshot = settings.getSnapshot()
+    const writable = snapshot.status === 'ready' && snapshot.writable
+    const persisted = snapshot.value ?? DEFAULT_ASUKA_SETTINGS
+    let current = persisted
+    if (writable) {
+      // Compose unsent and in-flight edits over the latest authoritative
+      // view, including unrelated changes that arrive between writes.
+      for (const { patch } of pending.values()) {
+        current = patch === null ? persisted : { ...current, ...patch }
+      }
+    }
+    if (!writable || current.mode === 'off') {
+      delete previews.wallpaperOpacity
+      delete previews.wallpaperBlurPx
+    }
+
+    const now = new Date()
+    const period = resolveWallpaperPeriod(current.wallpaperPeriod, now)
+    syncView({
+      status: snapshot.status,
+      writable,
+      settings: current,
+      scene: current.mode === 'off' ? 'off' : period,
+      writeFailed: failedFields.size > 0,
+    })
+    if (snapshot.status !== 'ready' && snapshot.value === undefined) {
+      cancelSceneTimer()
+      return
+    }
+
     const presentationMode = resolveAsukaPresentationMode(current.mode, current.wallpaperPeriod, period)
     const previous = applied
     if (previous === undefined
@@ -64,50 +111,88 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       || previous.settings.wallpaperPeriod !== current.wallpaperPeriod
       || previous.settings.decorativeDetails !== current.decorativeDetails
       || previous.settings.reduceMotion !== current.reduceMotion
-    if (wallpaperStructureChanged) applyWallpaper(current, period)
-    else if (previous.settings.wallpaperOpacity !== current.wallpaperOpacity
-      || previous.settings.wallpaperBlurPx !== current.wallpaperBlurPx) {
-      updateWallpaperAppearance(current.wallpaperOpacity, current.wallpaperBlurPx, period)
+    const appearance = { ...current, ...previews }
+    // Explicitly reselecting a preset can retry a failed image even if the
+    // settings are unchanged. The runtime deduplicates pending/active loads.
+    if (wallpaperStructureChanged || reselectWallpaper) applyWallpaper(appearance, period)
+    else if (previous.settings.wallpaperOpacity !== appearance.wallpaperOpacity
+      || previous.settings.wallpaperBlurPx !== appearance.wallpaperBlurPx) {
+      updateWallpaperAppearance(appearance.wallpaperOpacity, appearance.wallpaperBlurPx, period)
     }
-    applied = { settings: { ...current }, period, presentationMode }
+    applied = { settings: appearance, period, presentationMode }
 
-    const timerInputsChanged = fromTimer || previous === undefined
-      || previous.settings.mode !== current.mode
-      || previous.settings.wallpaperEnabled !== current.wallpaperEnabled
-      || previous.settings.wallpaperPeriod !== current.wallpaperPeriod
-    if (!timerInputsChanged) return
-    if (wallpaperTimer !== undefined) clearTimeout(wallpaperTimer)
-    wallpaperTimer = undefined
-    if (current.mode === 'off' || !current.wallpaperEnabled || current.wallpaperPeriod !== 'auto') return
-    wallpaperTimer = setTimeout(() => syncScene(true), millisecondsUntilNextWallpaperPeriod())
+    if (current.mode === 'off' || current.wallpaperPeriod !== 'auto') cancelSceneTimer()
+    else if (sceneTimer === undefined || previous?.period !== period) {
+      cancelSceneTimer()
+      sceneTimer = setTimeout(() => {
+        sceneTimer = undefined
+        syncFromSettings()
+      }, millisecondsUntilNextWallpaperPeriod(now))
+    }
   }
 
-  const present = (status: AsukaSettingsViewState['status'], revision: number): void => {
-    if (disposed) return
-    syncView({ status, settings: current, revision })
-    if (status !== 'ready') return
-    syncScene()
+  const canWrite = (): boolean => {
+    const { status, writable } = settings.getSnapshot()
+    return status === 'ready' && writable
   }
 
-  const syncFromSettings = (): void => {
-    if (disposed) return
-    const snapshot = settings.getSnapshot()
-    const persisted = snapshot.value ?? DEFAULT_ASUKA_SETTINGS
-    if (pendingScene !== undefined) {
-      // An older write can contain the same scene after A/B/A clicks. Only
-      // settlement of this exact request releases the optimistic selection.
-      current = {
-        ...persisted,
-        mode: pendingScene.mode,
-        wallpaperEnabled: pendingScene.wallpaperEnabled,
-        wallpaperPeriod: pendingScene.wallpaperPeriod,
+  const drainWrites = async (): Promise<void> => {
+    if (draining) return
+    draining = true
+    try {
+      // DSH publishes only the newest submitted ConfigForm write and a
+      // transport rejection does not reload the mirror. Submit one at a
+      // time so every successful acknowledgement reaches getSnapshot()
+      // before a later failure can roll back its own optimistic patch.
+      for (const [id, { keys, send }] of pending) {
+        let accepted: boolean
+        try {
+          accepted = canWrite() && await send()
+        } catch {
+          accepted = false
+        }
+        if (disposed) return
+        pending.delete(id)
+        if (!accepted) {
+          for (const field of keys) {
+            if (lastWriteByField.get(field) === id) failedFields.add(field)
+          }
+        }
+        syncFromSettings()
       }
-      present(snapshot.status, snapshot.revision ?? -1)
+    } finally {
+      draining = false
+    }
+  }
+
+  const write = (keys: readonly Field[], patch: QueuedWrite['patch'], send: QueuedWrite['send'], reselectWallpaper = false): void => {
+    if (disposed) return
+    if (!canWrite()) {
+      syncFromSettings()
       return
     }
+    const id = ++generation
+    pending.set(id, { keys, patch, send })
+    for (const field of keys) {
+      lastWriteByField.set(field, id)
+      failedFields.delete(field)
+    }
+    syncFromSettings(reselectWallpaper)
+    void drainWrites()
+  }
 
-    current = persisted
-    present(snapshot.status, snapshot.revision ?? -1)
+  const set = <K extends Field>(field: K, value: AsukaThemeSettings[K]): void => {
+    if (disposed) return
+    if (field === 'wallpaperOpacity') delete previews.wallpaperOpacity
+    if (field === 'wallpaperBlurPx') delete previews.wallpaperBlurPx
+    write([field], { [field]: value }, () => settings.set(field, value))
+  }
+
+  const preview = (field: RangeField, value: number | undefined): void => {
+    if (disposed) return
+    if (value === undefined) delete previews[field]
+    else if (canWrite()) previews[field] = value
+    syncFromSettings()
   }
 
   const unsubscribe = settings.subscribe(syncFromSettings)
@@ -115,58 +200,40 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
 
   return {
     setMode: (mode) => {
-      if (disposed || !isAsukaMode(mode)) return
-      pendingScene = undefined
-      void settings.set('mode', mode)
+      if (isAsukaMode(mode)) set('mode', mode)
     },
     setScene: (period) => {
-      if (disposed) return
       const mode: AsukaMode = period === 'night' ? 'tokyo3-night' : 'after-class'
-      const snapshot = settings.getSnapshot()
-      const nextScene: AsukaThemeSettings = {
-        ...(snapshot.value ?? current),
+      const scene = {
         mode,
         wallpaperEnabled: true,
         wallpaperPeriod: period,
       }
-      pendingScene = nextScene
-      current = nextScene
-      present(snapshot.status, snapshot.revision ?? -1)
-      const settleScene = () => {
-        if (disposed || pendingScene !== nextScene) return
-        pendingScene = undefined
-        syncFromSettings()
-      }
-      void settings.mutate([
+      write(['mode', 'wallpaperEnabled', 'wallpaperPeriod'], scene, () => settings.mutate([
         { op: 'set', path: ['mode'], value: mode },
         { op: 'set', path: ['wallpaperEnabled'], value: true },
         { op: 'set', path: ['wallpaperPeriod'], value: period },
-      ]).then(settleScene, settleScene)
+      ]), true)
     },
-    setWallpaperEnabled: (value) => { if (!disposed) void settings.set('wallpaperEnabled', Boolean(value)) },
-    setWallpaperPeriod: (value) => { if (!disposed && ['auto', 'morning', 'noon', 'night'].includes(value)) void settings.set('wallpaperPeriod', value) },
-    setOpacity: (value) => { if (!disposed) void settings.set('wallpaperOpacity', clampOpacity(value)) },
-    setBlur: (value) => { if (!disposed) void settings.set('wallpaperBlurPx', clampBlur(value)) },
-    previewOpacity: (value) => {
-      if (disposed) return
-      updateWallpaperAppearance(clampOpacity(value), current.wallpaperBlurPx, resolveWallpaperPeriod(current.wallpaperPeriod))
-    },
-    previewBlur: (value) => {
-      if (disposed) return
-      updateWallpaperAppearance(current.wallpaperOpacity, clampBlur(value), resolveWallpaperPeriod(current.wallpaperPeriod))
-    },
-    setDecorativeDetails: (value) => { if (!disposed) void settings.set('decorativeDetails', Boolean(value)) },
-    setReduceMotion: (value) => { if (!disposed) void settings.set('reduceMotion', Boolean(value)) },
+    setWallpaperEnabled: value => set('wallpaperEnabled', Boolean(value)),
+    setWallpaperPeriod: value => { if (isWallpaperPeriodPreference(value)) set('wallpaperPeriod', value) },
+    setOpacity: value => set('wallpaperOpacity', clampOpacity(value)),
+    setBlur: value => set('wallpaperBlurPx', clampBlur(value)),
+    previewOpacity: value => preview('wallpaperOpacity', value === undefined ? undefined : clampOpacity(value)),
+    previewBlur: value => preview('wallpaperBlurPx', value === undefined ? undefined : clampBlur(value)),
+    setDecorativeDetails: value => set('decorativeDetails', Boolean(value)),
+    setReduceMotion: value => set('reduceMotion', Boolean(value)),
     reset: () => {
-      if (disposed) return
-      pendingScene = undefined
-      void settings.mutate(Object.keys(DEFAULT_ASUKA_SETTINGS).map(field => ({ op: 'unset', path: [field] })))
+      write(fields, null, () => settings.mutate(fields.map(field => ({ op: 'unset', path: [field] }))))
     },
     dispose: () => {
       if (disposed) return
       disposed = true
       unsubscribe()
-      if (wallpaperTimer !== undefined) clearTimeout(wallpaperTimer)
+      cancelSceneTimer()
+      pending.clear()
+      delete previews.wallpaperOpacity
+      delete previews.wallpaperBlurPx
       clearAsukaPresentation()
       clearWallpaper()
       applied = undefined

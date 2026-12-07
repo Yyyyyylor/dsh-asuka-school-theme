@@ -10,21 +10,37 @@ describe('DSH Store manifest contract', () => {
     expect(patch).toContain("name: 'dsh-asuka-school-theme'")
     expect(patch).not.toMatch(/disabled:|@deepseek-ai\//)
     for (const hook of ['preinstall', 'install', 'postinstall', 'prepare']) expect(manifest.scripts[hook]).toBeUndefined()
-    expect(manifest.files).toEqual(['lib', 'assets/public', 'assets/LICENSE.md', 'cordis.patch.yml', 'README.md', 'README-zh-CN.md', 'STORE-REVIEW.md', 'LICENSE'])
+    expect([...manifest.files].sort()).toEqual([
+      'LICENSE',
+      'README-zh-CN.md',
+      'README.md',
+      'STORE-REVIEW.md',
+      'assets/LICENSE.md',
+      'assets/public',
+      'cordis.patch.yml',
+      'lib',
+    ])
   })
 
   it('keeps declared DSH compatibility, peers, and development packages aligned', async () => {
     const manifest = JSON.parse(await readFile('package.json', 'utf8'))
-    expect(manifest.dependencies).toEqual({ '@deepseek-ai/schemastery': '3.19.0' })
+    const exactSemver = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+    expect(Object.keys(manifest.dependencies)).toEqual(['@deepseek-ai/schemastery'])
+    expect(manifest.dependencies['@deepseek-ai/schemastery']).toMatch(exactSemver)
     expect(manifest.optionalDependencies).toBeUndefined()
     const dshReleases = manifest.dsh.compatibility.dshReleases
     const [dshVersion] = Object.keys(dshReleases)
     expect(Object.keys(dshReleases)).toHaveLength(1)
     expect(dshReleases[dshVersion]).toBe('compatible')
-    expect(dshVersion).toBe('0.2.2-rc.5')
-    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.1.0')
+    expect(dshVersion).toMatch(exactSemver)
+    const cordisDev = manifest.devDependencies['@deepseek-ai/cordis']
+    expect(cordisDev).toMatch(exactSemver)
+    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe(`~${cordisDev}`)
     for (const [name, version] of Object.entries(manifest.peerDependencies)) {
-      if (name.startsWith('@deepseek-ai/dsh-')) expect(version).toBe(dshVersion)
+      if (name.startsWith('@deepseek-ai/dsh-')) {
+        expect(version).toBe(dshVersion)
+        expect(manifest.devDependencies[name]).toBe(dshVersion)
+      }
       expect(manifest.peerDependenciesMeta[name].optional).toBe(true)
     }
     for (const name of manifest.dsh.client.inject) {

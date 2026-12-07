@@ -40,6 +40,9 @@ export type AsukaLocaleKey =
   | 'section.offDetail'
   | 'section.reset'
   | 'section.loading'
+  | 'section.unavailable'
+  | 'section.readOnly'
+  | 'section.writeFailed'
   | 'timing.auto'
   | 'timing.morning'
   | 'timing.noon'
@@ -51,7 +54,7 @@ export type AsukaLocaleKey =
   | 'sessionTitle.saving'
   | 'sessionTitle.error'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'settings.asuka-school': AsukaLocaleKey
   }
@@ -78,8 +81,8 @@ export const asukaLocales: Record<'zh' | 'en', Record<AsukaLocaleKey, string>> =
     'section.themeLabel': '场景预设',
     'section.wallpaperLabel': '壁纸',
     'section.wallpaperHint': '仅在启用明日香主题时显示，并始终保持在工作内容之后。',
-    'section.periodLabel': '壁纸时段',
-    'section.periodHint': '自动模式按本机时间在边界平滑切换；也可手动锁定以预览。',
+    'section.periodLabel': '场景时段',
+    'section.periodHint': '自动模式按本机时间切换配色，并在启用壁纸时一同切换；也可手动锁定时段。',
     'section.opacityLabel': '壁纸透明度',
     'section.opacityValue': '{value}%',
     'section.blurLabel': '壁纸模糊',
@@ -96,6 +99,9 @@ export const asukaLocales: Record<'zh' | 'en', Record<AsukaLocaleKey, string>> =
     'section.offDetail': '恢复当前 DSH 外观',
     'section.reset': '重置明日香设置',
     'section.loading': '正在读取 DSH 设置…',
+    'section.unavailable': '当前 DSH 实例未提供 Theme-Asuka 设置。',
+    'section.readOnly': '当前 DSH 设置为只读。',
+    'section.writeFailed': '有设置未能保存，已恢复 DSH 当前值。请重试。',
     'timing.auto': '自动（按本机时间）',
     'timing.morning': '早 · 06:00–11:00',
     'timing.noon': '午 · 11:00–17:00',
@@ -127,8 +133,8 @@ export const asukaLocales: Record<'zh' | 'en', Record<AsukaLocaleKey, string>> =
     'section.themeLabel': 'Scene presets',
     'section.wallpaperLabel': 'Wallpaper',
     'section.wallpaperHint': 'Only appears while an Asuka theme is active and always stays behind your work.',
-    'section.periodLabel': 'Wallpaper time',
-    'section.periodHint': 'Auto follows local time and crossfades at each boundary; choose a period to preview it manually.',
+    'section.periodLabel': 'Scene timing',
+    'section.periodHint': 'Auto changes the palette at local time boundaries, together with the wallpaper when enabled. You can also lock a period.',
     'section.opacityLabel': 'Wallpaper opacity',
     'section.opacityValue': '{value}%',
     'section.blurLabel': 'Wallpaper blur',
@@ -145,6 +151,9 @@ export const asukaLocales: Record<'zh' | 'en', Record<AsukaLocaleKey, string>> =
     'section.offDetail': 'Return to the current DSH appearance',
     'section.reset': 'Reset Asuka settings',
     'section.loading': 'Reading DSH settings…',
+    'section.unavailable': 'This DSH instance does not provide Theme-Asuka settings.',
+    'section.readOnly': 'DSH settings are currently read-only.',
+    'section.writeFailed': 'Some changes could not be saved. DSH values were restored. Try again.',
     'timing.auto': 'Auto (local time)',
     'timing.morning': 'Morning · 06:00–11:00',
     'timing.noon': 'Noon · 11:00–17:00',

@@ -12,12 +12,12 @@
 
 ## 兼容性
 
-- DSH：插件 `3.3.1` 适配 `0.2.2-rc.5`，插件 `3.3.0` 适配 `0.2.1-rc.2`
-- Cordis：插件 `3.3.1` 使用 `4.1.0`
-- Node.js：运行 DSH `0.2.2-rc.5` CLI 需 `>=24.9.0`
+- DSH：当前源码分支（未发布）适配 `0.2.3-alpha.3`；已发布 `3.3.1` 适配 `0.2.2-rc.5`；已发布 `3.3.0` 适配 `0.2.1-rc.2`
+- Cordis：当前源码分支使用 `4.2.0-alpha.2`（`3.3.1` 使用 `4.1.0`）
+- Node.js：运行 DSH `0.2.3-alpha.3` CLI 需 `^24.22.3 || >=26.13.1`（`0.2.2-rc.5` 需 `>=24.9.0`）
 - 目标平台：Ubuntu / WSL2 Ubuntu，使用 DSH Web 和 Linux Chrome
 
-`3.3.1` 的运行效果已在隔离的 Windows DSH Web profile 中验证，浏览器覆盖范围与平台边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
+未发布的 `0.2.3-alpha.3` 源码已在隔离的 Ubuntu DSH Web profile 与 Headless Chrome 158 中检查；已发布 `3.3.1` 在 Windows 中单独检查。各轮覆盖范围与边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 
 ## 安装
 
@@ -73,11 +73,15 @@ dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
 进入与退出全屏时，右栏与主区域同步过渡；全屏保留单层玻璃边缘，过渡中对话内容不会被挤成竖排。
 
 1. 在 **设置 → 通用 → Theme-Asuka** 中快速切换“关闭 / 上学路上 / 午间教室 / 东京-3 夜”。
-2. 在 **设置 → Theme-Asuka** 中调整壁纸时段、透明度、模糊、装饰细节、减少动态效果，并可重置插件设置。
-3. 默认“壁纸时段”为自动模式，按本机时间切换：
+2. 在 **设置 → Theme-Asuka** 中调整场景时段、壁纸透明度与模糊、装饰细节和减少动态效果，并可重置插件设置。
+3. 默认“场景时段”为自动模式。即使关闭壁纸，配色和两个设置入口的选中状态仍按本机时间切换；启用壁纸时，壁纸也会同步切换：
    - 早：06:00–11:00
    - 午：11:00–17:00
    - 晚：17:00–次日 06:00
+
+如果壁纸未能加载，可再次点击已选中的场景重试。
+
+未发布的 DSH `0.2.3-alpha.3` 构建中，DSH 表单为只读时，两个入口均禁用编辑。保存失败时会提示，并按 DSH 当前值恢复受影响的设置和壁纸预览。
 
 新会话页与会话底部输入框使用同一套更轻透的场景化液态玻璃表面，让壁纸保留更多可见细节。会话标题旁的编辑操作可直接修改当前会话名称，无需离开会话页面。
 
@@ -106,7 +110,7 @@ dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
 
 公开壁纸位于 `assets/public/`；相关使用说明见 [assets/LICENSE.md](assets/LICENSE.md) 与 [docs/ASSETS.md](docs/ASSETS.md)。请勿将私有开发素材放入发布包。
 
-Host 只读取包内三张壁纸，通过现有 DSH Web server 提供固定 GET/HEAD 路由。浏览器通过 DSH 同源传输访问图片、设置和用户主动编辑的会话标题；不连接第三方服务、不上传数据、不收集遥测、不读取凭据、不启动子进程。运行依赖锁定为 Schemastery `3.19.0`，DSH/Cordis 由宿主提供为 optional peers，不另装运行组件；没有安装期生命周期脚本。依赖、权限与失败边界见[商店审查说明](STORE-REVIEW.md)。独立供应链审查和商店自动复检仍待完成，声明完整不保证自动获批。
+Host 只读取包内三张壁纸，通过现有 DSH Web server 提供固定 GET/HEAD 路由。浏览器通过 DSH 同源传输访问图片、设置和用户主动编辑的会话标题；不连接第三方服务、不上传数据、不收集遥测、不读取凭据、不启动子进程。运行依赖锁定为 Schemastery `3.20.0-alpha.2`，DSH/Cordis 由宿主提供为 optional peers，不另装运行组件；没有安装期生命周期脚本。依赖、权限与失败边界见[商店审查说明](STORE-REVIEW.md)。独立供应链审查和商店自动复检仍待完成，声明完整不保证自动获批。
 
 ## 开发与验证
 

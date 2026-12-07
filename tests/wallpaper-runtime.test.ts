@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createAsukaThemeController } from '../src/client/controller.js'
 import { applyWallpaper, clearWallpaper } from '../src/client/wallpaper/runtime.js'
 import type { AsukaThemeSettings, WallpaperPeriod } from '../src/shared/settings.js'
+
+vi.mock('../src/client/presentation.js', () => ({
+  applyAsukaPresentation: vi.fn(),
+  clearAsukaPresentation: vi.fn(),
+}))
 
 class FakeStyle {
   readonly values = new Map<string, string>()
@@ -138,9 +144,10 @@ describe('wallpaper runtime', () => {
     applyWallpaper(settings('noon'), 'noon')
     const noon = imageInstances[1]
 
-    morning.onload?.()
+    morning.onerror?.()
     await settle()
     drainFrames()
+    expect(imageInstances).toHaveLength(2)
     expect(activeImage()).toBe('')
 
     noon.onload?.()
@@ -204,21 +211,42 @@ describe('wallpaper runtime', () => {
     expect(activeImage()).toContain('asuka-after-class.webp')
   })
 
-  it('releases the image cache on disposal and fences a pending old decode', async () => {
+  it('releases the image cache on disposal without letting old I/O retry or evict the new request', async () => {
     applyWallpaper(settings('morning'), 'morning')
     const oldImage = imageInstances[0]
     clearWallpaper()
-    oldImage.onload?.()
-    await settle()
-    drainFrames()
     expect(fakeDocument.getElementById('asuka-school-wallpaper-root')).toBeNull()
 
     applyWallpaper(settings('morning'), 'morning')
+    const currentImage = imageInstances[1]
+    oldImage.onerror?.()
+    await settle()
+    drainFrames()
     expect(imageInstances).toHaveLength(2)
-    imageInstances[1].onload?.()
+    expect(activeImage()).toBe('')
+
+    applyWallpaper(settings('noon'), 'noon')
+    applyWallpaper(settings('morning'), 'morning')
+    expect(imageInstances).toHaveLength(3)
+    currentImage.onload?.()
     await settle()
     drainFrames()
     expect(activeImage()).toContain('asuka-after-class.webp')
+  })
+
+  it('does not recreate a failed image after disable or disposal', async () => {
+    applyWallpaper(settings('morning'), 'morning')
+    applyWallpaper({ ...settings('morning'), wallpaperEnabled: false }, 'morning')
+    imageInstances[0].onerror?.()
+    await settle()
+    expect(imageInstances).toHaveLength(1)
+
+    applyWallpaper(settings('morning'), 'morning')
+    clearWallpaper()
+    imageInstances[1].onerror?.()
+    await settle()
+    expect(imageInstances).toHaveLength(2)
+    expect(fakeDocument.getElementById('asuka-school-wallpaper-root')).toBeNull()
   })
 
   it('reloads formally after a failed preload instead of reusing false', async () => {
@@ -250,8 +278,15 @@ describe('wallpaper runtime', () => {
     expect(activeImage()).toContain('asuka-noon.webp')
   })
 
-  it('keeps the active scene after two load failures and allows the scene to retry', async () => {
-    applyWallpaper(settings('morning'), 'morning')
+  it('keeps the old layer after two load failures and retries the same selected scene on click', async () => {
+    let value = settings('morning')
+    const scope = {
+      getSnapshot: () => ({ status: 'ready' as const, value, writable: true, revision: 1 }),
+      subscribe: () => () => {},
+      mutate: async () => { value = settings('noon'); return true },
+    }
+    const syncView = vi.fn()
+    const controller = createAsukaThemeController({ settings: scope as never, syncView })
     imageInstances[0].onload?.()
     await settle()
     drainFrames()
@@ -260,7 +295,9 @@ describe('wallpaper runtime', () => {
     expect(root.dataset.enabled).toBe('true')
     expect(activeImage()).toContain('asuka-after-class.webp')
 
-    applyWallpaper(settings('noon'), 'noon')
+    controller.setScene('noon')
+    controller.setScene('noon')
+    expect(imageInstances).toHaveLength(2)
     imageInstances[1].onerror?.()
     await settle()
     expect(imageInstances).toHaveLength(3)
@@ -273,13 +310,15 @@ describe('wallpaper runtime', () => {
     expect(root.children.some(layer => layer.dataset.active === 'true'
       && layer.style.getPropertyValue('--asuka-wallpaper-image').includes('asuka-noon.webp'))).toBe(false)
 
-    applyWallpaper(settings('noon'), 'noon')
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({ scene: 'noon' }))
+    controller.setScene('noon')
     expect(imageInstances).toHaveLength(4)
     expect(imageInstances[3].src).toContain('asuka-noon.webp')
     imageInstances[3].onload?.()
     await settle()
     drainFrames()
     expect(activeImage()).toContain('asuka-noon.webp')
+    controller.dispose()
   })
 
   it('keeps a first-load root disabled when both image attempts fail', async () => {

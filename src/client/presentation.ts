@@ -1,5 +1,6 @@
 import type { ThemeDefinition } from '@deepseek-ai/dsh-client-ui-theme/client'
 import type { AsukaMode, WallpaperPeriod } from '../shared/settings.js'
+import { syncAsukaReducedMotionStyles } from './styles.js'
 import { asukaDarkTheme, asukaMorningTheme, asukaNoonTheme } from './themes/index.js'
 
 const THEME_ATTRIBUTE = 'data-asuka-school-theme'
@@ -53,6 +54,7 @@ export function applyAsukaPresentation(mode: AsukaMode, period: WallpaperPeriod 
 
   body.setAttribute(THEME_ATTRIBUTE, definition.colorScheme)
   body.setAttribute(REDUCED_MOTION_ATTRIBUTE, String(reduceMotion))
+  syncAsukaReducedMotionStyles(reduceMotion)
   body.toggleAttribute('data-ds-dark-theme', definition.colorScheme === 'dark')
   root.style.setProperty('color-scheme', definition.colorScheme, 'important')
 
@@ -80,6 +82,7 @@ export function clearAsukaPresentation(): void {
 
   body.removeAttribute(THEME_ATTRIBUTE)
   body.removeAttribute(REDUCED_MOTION_ATTRIBUTE)
+  syncAsukaReducedMotionStyles(false)
   body.toggleAttribute('data-ds-dark-theme', baseline.darkTheme)
   writeInlineProperty(root, 'color-scheme', baseline.colorScheme)
   const draft = document.createElement('div')

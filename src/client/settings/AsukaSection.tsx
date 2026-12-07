@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
-import { resolveWallpaperPeriod, type AsukaMode, type WallpaperPeriod, type WallpaperPeriodPreference } from '../../shared/settings.js'
-import type { createAsukaSettingsStore } from './settings-store.js'
-import { reconcileRangeDraft } from './range-draft.js'
+import { useLayoutEffect, useRef, useState, type ChangeEvent } from 'react'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { AsukaMode, WallpaperPeriod, WallpaperPeriodPreference } from '../../shared/settings.js'
+import { availabilityMessage, type AsukaSettingsInjected } from './settings-store.js'
 
 interface AsukaSectionInjected {
   setMode: (mode: AsukaMode) => void
@@ -11,21 +10,21 @@ interface AsukaSectionInjected {
   setWallpaperPeriod: (value: WallpaperPeriodPreference) => void
   setOpacity: (value: number) => void
   setBlur: (value: number) => void
-  previewOpacity: (value: number) => void
-  previewBlur: (value: number) => void
+  previewOpacity: (value: number | undefined) => void
+  previewBlur: (value: number | undefined) => void
   setDecorativeDetails: (value: boolean) => void
   setReduceMotion: (value: boolean) => void
   reset: () => void
 }
 
 type AsukaSectionProps = PropsRuntime<'settings.section'>
-  & PropsStore<ReturnType<typeof createAsukaSettingsStore>>
+  & AsukaSettingsInjected
   & PropsLocale<'settings.asuka-school'>
   & AsukaSectionInjected
 
 export function AsukaSection({
   t,
-  useStore,
+  useAsukaSettings,
   setMode,
   setScene,
   setWallpaperEnabled,
@@ -38,10 +37,12 @@ export function AsukaSection({
   setReduceMotion,
   reset,
 }: AsukaSectionProps) {
-  const { settings, status } = useStore(state => state)
-  const disabled = status !== 'ready'
+  const view = useAsukaSettings()
+  const { settings, scene: selectedScene } = view
+  const disabled = !view.writable
+  const wallpaperControlsDisabled = disabled || selectedScene === 'off'
+  const availability = availabilityMessage(view)
   const percentage = Math.round(settings.wallpaperOpacity * 100)
-  const selectedScene = settings.mode === 'off' ? 'off' : resolveWallpaperPeriod(settings.wallpaperPeriod)
 
   return (
     <section className="asuka-section" aria-labelledby="asuka-school-title">
@@ -49,6 +50,8 @@ export function AsukaSection({
         <span className="asuka-kicker">{t('section.kicker')}</span>
         <h2 id="asuka-school-title">{t('section.heading')}</h2>
         <p>{t('section.description')}</p>
+        {availability && <p role="status">{t(availability)}</p>}
+        {view.writeFailed && <p role="alert">{t('section.writeFailed')}</p>}
       </header>
 
       <fieldset className="asuka-setting-group" disabled={disabled}>
@@ -57,11 +60,11 @@ export function AsukaSection({
           <SceneCard scene="morning" selected={selectedScene === 'morning'} onSelect={setScene} title={t('scene.morning')} detail={t('scene.morningDetail')} />
           <SceneCard scene="noon" selected={selectedScene === 'noon'} onSelect={setScene} title={t('scene.noon')} detail={t('scene.noonDetail')} />
           <SceneCard scene="night" selected={selectedScene === 'night'} onSelect={setScene} title={t('scene.night')} detail={t('scene.nightDetail')} />
-          <ThemeCard mode="off" selected={settings.mode === 'off'} onSelect={setMode} title={t('mode.off')} detail={t('section.offDetail')} />
+          <ThemeCard mode="off" selected={selectedScene === 'off'} onSelect={setMode} title={t('mode.off')} detail={t('section.offDetail')} />
         </div>
       </fieldset>
 
-      <fieldset className="asuka-setting-group" disabled={disabled || settings.mode === 'off'}>
+      <fieldset className="asuka-setting-group" disabled={wallpaperControlsDisabled}>
         <legend>{t('section.wallpaperLabel')}</legend>
         <ToggleRow label={t('section.wallpaperLabel')} hint={t('section.wallpaperHint')} checked={settings.wallpaperEnabled} onChange={setWallpaperEnabled} />
         <TimingRow
@@ -71,8 +74,8 @@ export function AsukaSection({
           onChange={setWallpaperPeriod}
           options={{ auto: t('timing.auto'), morning: t('timing.morning'), noon: t('timing.noon'), night: t('timing.night') }}
         />
-        <RangeRow label={t('section.opacityLabel')} value={percentage} min={0} max={100} suffix="%" onPreview={value => previewOpacity(value / 100)} onCommit={value => setOpacity(value / 100)} />
-        <RangeRow label={t('section.blurLabel')} value={settings.wallpaperBlurPx} min={0} max={20} suffix="px" onPreview={previewBlur} onCommit={setBlur} />
+        <RangeRow label={t('section.opacityLabel')} value={percentage} min={0} max={100} suffix="%" disabled={wallpaperControlsDisabled} onPreview={value => previewOpacity(value === undefined ? undefined : value / 100)} onCommit={value => setOpacity(value / 100)} />
+        <RangeRow label={t('section.blurLabel')} value={settings.wallpaperBlurPx} min={0} max={20} suffix="px" disabled={wallpaperControlsDisabled} onPreview={previewBlur} onCommit={setBlur} />
       </fieldset>
 
       <fieldset className="asuka-setting-group" disabled={disabled}>
@@ -136,60 +139,59 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string, hint: st
   )
 }
 
-export function RangeRow({ label, value, min, max, suffix, onPreview, onCommit }: { label: string, value: number, min: number, max: number, suffix: string, onPreview: (value: number) => void, onCommit: (value: number) => void }) {
-  const [draft, setDraft] = useState(value)
-  const frameRef = useRef<number | undefined>()
-  const commitTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>()
-  const latestRef = useRef(value)
-  const dirtyRef = useRef(false)
-  const persistedRef = useRef(value)
+export function RangeRow({ label, value, min, max, suffix, disabled = false, onPreview, onCommit }: { label: string, value: number, min: number, max: number, suffix: string, disabled?: boolean, onPreview: (value: number | undefined) => void, onCommit: (value: number) => void }) {
+  const [draft, setDraft] = useState<number>()
+  const frameRef = useRef<number | undefined>(undefined)
+  const commitTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const latestRef = useRef<number | undefined>(undefined)
   const previewRef = useRef(onPreview)
 
-  previewRef.current = onPreview
-
-  useEffect(() => {
-    persistedRef.current = value
-    const reconciled = reconcileRangeDraft(value, draft, dirtyRef.current)
-    if (!dirtyRef.current) {
-      setDraft(reconciled.draft)
-      latestRef.current = reconciled.latest
-    }
-  }, [value])
-
-  useEffect(() => () => {
+  const cancelScheduled = () => {
     if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current)
     if (commitTimerRef.current !== undefined) clearTimeout(commitTimerRef.current)
-    // Do not persist from a React unmount cleanup. Restore the latest
-    // persisted appearance so an uncommitted preview cannot leak after exit.
-    if (dirtyRef.current) previewRef.current(persistedRef.current)
-  }, [])
+    frameRef.current = undefined
+    commitTimerRef.current = undefined
+  }
+
+  useLayoutEffect(() => { previewRef.current = onPreview }, [onPreview])
+  useLayoutEffect(() => {
+    if (disabled) setDraft(undefined)
+    return () => {
+      cancelScheduled()
+      if (latestRef.current === undefined) return
+      latestRef.current = undefined
+      // Only discard the transient preview, not an in-flight commit. The
+      // controller restores whichever value is current, even after unmount.
+      previewRef.current(undefined)
+    }
+  }, [disabled])
 
   const flushCommit = () => {
-    if (commitTimerRef.current !== undefined) clearTimeout(commitTimerRef.current)
-    commitTimerRef.current = undefined
-    if (!dirtyRef.current) return
-    dirtyRef.current = false
-    onCommit(latestRef.current)
+    cancelScheduled()
+    const next = latestRef.current
+    if (disabled || next === undefined) return
+    latestRef.current = undefined
+    setDraft(undefined)
+    onCommit(next)
   }
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return
     const next = Number(event.currentTarget.value)
     latestRef.current = next
-    dirtyRef.current = true
     setDraft(next)
-    if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current)
+    cancelScheduled()
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = undefined
-      onPreview(latestRef.current)
+      previewRef.current(next)
     })
-    if (commitTimerRef.current !== undefined) clearTimeout(commitTimerRef.current)
     commitTimerRef.current = setTimeout(flushCommit, 140)
   }
 
   return (
     <label className="asuka-range-row">
-      <span><b>{label}</b><small>{draft}{suffix}</small></span>
-      <input type="range" min={min} max={max} value={draft} onChange={handleChange} onPointerUp={flushCommit} onKeyUp={flushCommit} onBlur={flushCommit} />
+      <span><b>{label}</b><small>{draft ?? value}{suffix}</small></span>
+      <input type="range" min={min} max={max} value={draft ?? value} disabled={disabled} onChange={handleChange} onPointerUp={flushCommit} onKeyUp={flushCommit} onBlur={flushCommit} />
     </label>
   )
 }

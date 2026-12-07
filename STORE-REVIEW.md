@@ -1,5 +1,21 @@
 # DSH Store review / 商店审查说明
 
+## Unreleased `0.2.3-alpha.3` adaptation / 未发布 `0.2.3-alpha.3` 适配说明
+
+当前开发分支目标为 DSH `0.2.3-alpha.3` / Cordis `4.2.0-alpha.2`。唯一直接运行依赖为
+`@deepseek-ai/schemastery@3.20.0-alpha.2`，传递声明为 `@deepseek-ai/cosmokit@~1.10.0-alpha.2`
+和 `@standard-schema/spec@^1.1.0`，lockfile 解析为 `1.10.0-alpha.2` / `1.1.0`。
+因 `dsh-host-webserver@0.2.3-alpha.3` 将路由默认 `auth` 改为 `'required'`，三条固定 allowlist
+只读壁纸路由显式声明 `auth: 'anonymous'`（与宿主静态资源路由一致），仍仅允许 GET/HEAD 并返回
+WebP MIME、`immutable` 缓存与 `nosniff`，不读取或暴露任何用户数据。路由从同一文件句柄检查并读取
+资源；HEAD、客户端断连及读取失败均关闭句柄。Host entry、Client factory、设置写入范围与权限边界均
+沿用先前版本；客户端在表单只读时不会提交。
+
+2026-12-02 本仓库 `pnpm audit`（包括开发依赖）与 `pnpm audit --prod` 均未返回已知公告。
+Vitest/mocker、Vite、`source-map-js`、`compression`、`fast-uri`、`ws` 的修复解析仅用于仓库
+开发/测试图。打包不包含工作区 override 或 DSH 测试包；外部 DSH 安装的依赖版本由其宿主决定，
+本次审计不证明其他 DSH 安装的依赖状态，也不替代独立供应链审查。
+
 ## 3.3.1 release / 3.3.1 版本说明
 
 `3.3.1` 的目标是 DSH `0.2.2-rc.5` / Cordis `4.1.0`。唯一直接运行依赖为

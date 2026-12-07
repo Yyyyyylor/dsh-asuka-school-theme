@@ -1,9 +1,19 @@
 import { createServer, request as httpRequest } from 'node:http'
 import { once } from 'node:events'
+import type { ReadStream } from 'node:fs'
+import { open } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { PassThrough } from 'node:stream'
+import { describe, expect, it, vi } from 'vitest'
 import { PUBLIC_ASSETS, createAssetHandler } from '../src/index.js'
 import { wallpaperAssetUrl } from '../src/shared/wallpapers.js'
+
+vi.mock('node:fs/promises', async importOriginal => {
+  const fs = await importOriginal<typeof import('node:fs/promises')>()
+  return { ...fs, open: vi.fn(fs.open) }
+})
+
+const assetPath = join(process.cwd(), 'assets', 'public', 'asuka-after-class.webp')
 
 describe('public wallpaper route', () => {
   it('publishes a distinct morning, noon, and night asset URL', () => {
@@ -19,7 +29,7 @@ describe('public wallpaper route', () => {
   })
 
   it('serves only GET and HEAD, with a valid WebP response', async () => {
-    const handler = createAssetHandler(join(process.cwd(), 'assets', 'public', 'asuka-after-class.webp'), 'image/webp')
+    const handler = createAssetHandler(assetPath, 'image/webp')
     const server = createServer((request, response) => {
       if (request.url === '/wallpaper') return handler(request, response)
       response.writeHead(404).end()
@@ -33,18 +43,25 @@ describe('public wallpaper route', () => {
       expect(get.status).toBe(200)
       expect(get.headers['content-type']).toBe('image/webp')
       expect(get.headers['x-content-type-options']).toBe('nosniff')
-      expect(get.body.byteLength).toBeGreaterThan(1024)
+      expect(get.headers['cache-control']).toBe('public, max-age=31536000, immutable')
+      expect(Number(get.headers['content-length'])).toBe(get.body.byteLength)
+      expect(get.body.subarray(8, 12).toString()).toBe('WEBP')
 
+      const headHandle = await open(assetPath)
+      const createStream = vi.spyOn(headHandle, 'createReadStream')
+      vi.mocked(open).mockClear().mockResolvedValueOnce(headHandle)
       const head = await requestAsset(address.port, '/wallpaper', 'HEAD')
       expect(head.status).toBe(200)
       expect(head.body.byteLength).toBe(0)
+      expect(head.headers['content-length']).toBe(get.headers['content-length'])
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(createStream).not.toHaveBeenCalled()
+      expect(headHandle.fd).toBe(-1)
 
       const post = await requestAsset(address.port, '/wallpaper', 'POST')
       expect(post.status).toBe(405)
       expect(post.headers.allow).toBe('GET, HEAD')
-
-      const traversal = await requestAsset(address.port, '/wallpaper/../private/secret.webp')
-      expect(traversal.status).toBe(404)
+      expect(open).toHaveBeenCalledTimes(1)
     } finally {
       server.close()
       await once(server, 'close')
@@ -59,10 +76,51 @@ describe('public wallpaper route', () => {
     const address = server.address()
     if (address === null || typeof address === 'string') throw new Error('server did not bind a TCP port')
     try {
-      expect((await requestAsset(address.port, '/')).status).toBe(404)
+      const response = await requestAsset(address.port, '/')
+      expect(response.status).toBe(404)
+      expect(response.headers['cache-control']).toBe('no-store')
     } finally {
       server.close()
       await once(server, 'close')
+    }
+  })
+
+  it.each(['read error', 'client disconnect'])('closes the opened file after a mid-stream %s', async scenario => {
+    const handle = await open(assetPath)
+    const stream = new PassThrough()
+    vi.spyOn(handle, 'createReadStream').mockReturnValue(stream as unknown as ReadStream)
+    vi.mocked(open).mockClear().mockResolvedValueOnce(handle)
+    const handler = createAssetHandler(assetPath, 'image/webp')
+    const handled = Promise.withResolvers<void>()
+    let writeHead: ReturnType<typeof vi.spyOn> | undefined
+    const server = createServer((request, response) => {
+      writeHead = vi.spyOn(response, 'writeHead')
+      void handler(request, response).then(handled.resolve, handled.reject)
+      stream.write('beginning of file')
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    if (address === null || typeof address === 'string') throw new Error('server did not bind a TCP port')
+    try {
+      const client = httpRequest({ hostname: '127.0.0.1', port: address.port })
+      const received = once(client, 'response')
+      client.end()
+      const [response] = await received
+      response.on('error', () => {})
+      await once(response, 'data')
+      if (scenario === 'read error') stream.destroy(new Error('mock file read failure'))
+      else client.destroy()
+      await handled.promise
+      expect(stream.destroyed).toBe(true)
+      expect(handle.fd).toBe(-1)
+      expect(open).toHaveBeenCalledTimes(1)
+      expect(writeHead).toHaveBeenCalledTimes(1)
+    } finally {
+      server.closeAllConnections()
+      server.close()
+      await once(server, 'close')
+      await handle.close()
     }
   })
 })

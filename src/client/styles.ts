@@ -1,6 +1,7 @@
-import { ASUKA_LIQUID_STYLES } from './liquid-glass-styles.js'
+import { ASUKA_LIQUID_REDUCED_MOTION_STYLES, ASUKA_LIQUID_STYLES } from './liquid-glass-styles.js'
 
 const STYLE_ID = 'dsh-asuka-school-theme-styles'
+const REDUCED_MOTION_STYLE_ID = 'dsh-asuka-school-theme-reduced-motion-styles'
 
 export const ASUKA_STYLES = String.raw`
 /* Animate painted surfaces, not inherited tokens: token interpolation invalidates
@@ -51,17 +52,13 @@ body[data-asuka-school-theme][data-asuka-school-wallpaper='true'] [data-slot='ma
   z-index: 2;
   background: transparent;
 }
-body[data-asuka-school-reduce-motion='true'] #asuka-school-wallpaper-root,
-body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer,
-body[data-asuka-school-reduce-motion='true'][data-asuka-school-theme] { transition: none; }
-body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer { will-change: auto; }
 @media (prefers-reduced-motion: reduce) {
   #asuka-school-wallpaper-root,
   .asuka-school-wallpaper-layer,
-  body[data-asuka-school-theme],
-  body[data-asuka-school-theme] [data-slot='sidebar'] > *,
-  body[data-asuka-school-theme] [data-slot='sidebar'] > *::before,
-  body[data-asuka-school-theme] :is([data-composer-card], [class*='_bubble']:not([role='tooltip'])) {
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']),
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *,
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *::before,
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) :is([data-composer-card], [class*='_bubble']:not([role='tooltip'])) {
     transition: none;
   }
   .asuka-school-wallpaper-layer { will-change: auto; }
@@ -271,22 +268,13 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='true'][data-asuka-school
 body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * {
   animation: asuka-settings-mask-enter 240ms ease-out both;
 }
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * {
-  animation: none;
-}
 @media (prefers-reduced-motion: reduce) {
   body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * { animation: none; }
 }
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
-  animation: none;
-  transition: none;
-}
 @media (prefers-reduced-motion: reduce) {
   body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
-  body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
-  body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
     animation: none;
     transition: none;
   }
@@ -347,9 +335,6 @@ body[data-asuka-school-theme] [data-menu-material='translucent'] [data-menu-grou
 @keyframes asuka-menu-content-enter {
   from { --asuka-menu-progress: 0; }
   to { --asuka-menu-progress: 1; }
-}
-body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] [data-menu-material='translucent'] {
-  animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-asuka-school-theme] [data-menu-material='translucent'] { animation: none; }
@@ -605,9 +590,11 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
   body[data-asuka-school-theme] [data-asuka-narrow-rightbar='push'] [data-sidebar-right-panel] {
     width: var(--asuka-narrow-panel-width) !important;
     --dsh-sidebar-width: var(--asuka-narrow-panel-width) !important;
+    --dsh-sidebar-right-panel-width: var(--asuka-narrow-panel-width) !important;
   }
   body[data-asuka-school-theme] [data-asuka-narrow-rightbar='fullscreen'] [data-sidebar-right-panel] {
     width: var(--asuka-narrow-full-width) !important;
+    --dsh-sidebar-right-panel-width: var(--asuka-narrow-full-width) !important;
   }
   /* The existing center column clips its content. Keep a readable content
      width while that column folds, rather than reflowing text into one letter
@@ -643,8 +630,7 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
     min-width: 0;
     max-width: 100%;
   }
-  body[data-asuka-school-theme] div[data-asuka-narrow-rightbar][data-dragging]:has(> [data-rightbar-col]),
-  body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] div[data-asuka-narrow-rightbar]:has(> [data-rightbar-col]) {
+  body[data-asuka-school-theme] div[data-asuka-narrow-rightbar][data-dragging]:has(> [data-rightbar-col]) {
     transition: none !important;
   }
 }
@@ -704,20 +690,6 @@ body[data-asuka-school-theme] :is(
     [data-sidebar-right-panel] [data-dockkit-empty]
   )::before { background-color: var(--asuka-settings-glass-fallback); }
 }
-/* The plugin preference also stops native layout motion (the host already
-   honors the OS preference). Restrict this to frame/rail/dock transitions. */
-body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
-  div:has(> [data-rightbar-col]),
-  [data-animating]:has(> [data-rightbar-col]) > [data-side],
-  [data-slot='sidebar'] [class*='_fading'] > *,
-  [data-slot='sidebar'] [class*='_wide'],
-  [data-slot='sidebar'] [class*='_railIn'] *,
-  [data-sidebar-right-panel],
-  [data-sidebar-right-panel] [data-dockkit-surface] > div,
-  [data-sidebar-right-panel] [data-dockkit-host='dock'],
-  [data-sidebar-right-panel] [data-dockkit-empty],
-  [data-sidebar-right-panel] [data-dockkit-divider]
-) { animation: none; transition: none !important; }
 @media (max-width: 640px) {
   body[data-asuka-school-theme] {
     --asuka-floating-gap: 6px;
@@ -980,11 +952,9 @@ body:not([data-asuka-school-theme]) :is(.asuka-quick-row, .asuka-section) {
 }
 .asuka-quick-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 20px;
-  align-items: center;
-  padding: 18px 0;
-  border-top: 1px solid var(--dsw-alias-border-l1);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 0;
 }
 .asuka-quick-copy, .asuka-section-header { display: grid; gap: 5px; }
 .asuka-kicker {
@@ -1129,7 +1099,6 @@ body:not([data-asuka-school-theme]) .asuka-mode-button[aria-pressed='true'] { co
 }
 body[data-asuka-school-details='true'] { --asuka-selection-rail: var(--dsw-specific-sidebar-nav-item-active-accent); }
 @media (max-width: 640px) {
-  .asuka-quick-row { grid-template-columns: 1fr; }
   .asuka-mode-switch { width: fit-content; }
   .asuka-theme-cards { grid-template-columns: 1fr; }
   .asuka-section-footer { align-items: flex-start; flex-direction: column; }
@@ -1137,6 +1106,56 @@ body[data-asuka-school-details='true'] { --asuka-selection-rail: var(--dsw-speci
 }
 ${ASUKA_LIQUID_STYLES}
 `
+
+/* Enabled only while the plugin reduced-motion preference is active so these
+   broad layout/animation overrides skip selector matching in normal motion. */
+export const ASUKA_REDUCED_MOTION_STYLES = String.raw`
+body[data-asuka-school-reduce-motion='true'] #asuka-school-wallpaper-root,
+body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer,
+body[data-asuka-school-reduce-motion='true'][data-asuka-school-theme] { transition: none; }
+body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer { will-change: auto; }
+body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * {
+  animation: none;
+}
+body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
+body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
+body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+  animation: none;
+  transition: none;
+}
+body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] [data-menu-material='translucent'] {
+  animation: none;
+}
+@media (max-width: 767px) {
+  body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] div[data-asuka-narrow-rightbar]:has(> [data-rightbar-col]) {
+    transition: none !important;
+  }
+}
+/* The plugin preference also stops native layout motion (the host already
+   honors the OS preference). Restrict this to frame/rail/dock transitions. */
+body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
+  div:has(> [data-rightbar-col]),
+  [data-animating]:has(> [data-rightbar-col]) > [data-side],
+  [data-slot='sidebar'] [data-sidebar-animating],
+  [data-slot='sidebar'] [class*='_fading'] > *,
+  [data-slot='sidebar'] [class*='_wide'],
+  [data-slot='sidebar'] [class*='_railIn'] *,
+  [data-sidebar-right-panel],
+  [data-sidebar-right-panel] [data-dockkit-surface] > div,
+  [data-sidebar-right-panel] [data-dockkit-host='dock'],
+  [data-sidebar-right-panel] [data-dockkit-empty],
+  [data-sidebar-right-panel] [data-dockkit-divider]
+) { animation: none; transition: none !important; }
+${ASUKA_LIQUID_REDUCED_MOTION_STYLES}
+`
+
+export function syncAsukaReducedMotionStyles(enabled: boolean): void {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return
+  const style = document.getElementById(REDUCED_MOTION_STYLE_ID)
+  if (style !== null && 'disabled' in style) {
+    (style as HTMLStyleElement).disabled = !enabled
+  }
+}
 
 export function installAsukaStyles(): () => void {
   if (typeof document === 'undefined') return () => undefined
@@ -1146,6 +1165,14 @@ export function installAsukaStyles(): () => void {
   const style = document.createElement('style')
   style.id = STYLE_ID
   style.textContent = ASUKA_STYLES
-  document.head.append(style)
-  return () => style.remove()
+
+  const reducedStyle = document.createElement('style')
+  reducedStyle.id = REDUCED_MOTION_STYLE_ID
+  reducedStyle.textContent = ASUKA_REDUCED_MOTION_STYLES
+  document.head.append(style, reducedStyle)
+  reducedStyle.disabled = document.body?.getAttribute('data-asuka-school-reduce-motion') !== 'true'
+  return () => {
+    reducedStyle.remove()
+    style.remove()
+  }
 }

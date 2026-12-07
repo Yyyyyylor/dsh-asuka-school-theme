@@ -1,4 +1,3 @@
-import type { BoundActions } from '@deepseek-ai/dsh-client-ui-slots'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
@@ -7,7 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings-general/client'
-import { ASUKA_SETTINGS_NAMESPACE_ID, DEFAULT_ASUKA_SETTINGS, type AsukaThemeSettings } from '../shared/settings.js'
+import { ASUKA_SETTINGS_NAMESPACE_ID, type AsukaThemeSettings } from '../shared/settings.js'
 import { createAsukaThemeController } from './controller.js'
 import { ASUKA_LOCALE_NAMESPACE, asukaLocales } from './locales.js'
 import { AsukaQuickRow } from './settings/AsukaQuickRow.js'
@@ -33,31 +32,16 @@ export function apply(ctx: Context): void {
 
   const scope = ctx.configForms.get<AsukaThemeSettings>(ASUKA_SETTINGS_NAMESPACE_ID)
   const store = createAsukaSettingsStore()
-  let actions: BoundActions<typeof store> | undefined
-  const controller = createAsukaThemeController({
-    settings: scope,
-    syncView: next => actions?.sync(next),
-  })
+  const controller = createAsukaThemeController({ settings: scope, syncView: store.sync })
   ctx.effect(() => () => controller.dispose(), 'asuka-school-theme: controller')
-
-  const injectActions = (bound: BoundActions<typeof store>) => {
-    actions = bound
-    const snapshot = scope.getSnapshot()
-    actions.sync({
-      status: snapshot.status,
-      settings: snapshot.value ?? { ...DEFAULT_ASUKA_SETTINGS },
-      revision: snapshot.revision ?? -1,
-    })
-    return controller
-  }
+  const settingsProps = { ...controller, useAsukaSettings: store.useAsukaSettings }
 
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item',
     id: 'asuka-school-theme',
     order: 40,
-    store,
     locale: ASUKA_LOCALE_NAMESPACE,
-    inject: injectActions,
+    inject: () => settingsProps,
   }, AsukaQuickRow))
 
   const sectionLabel = ctx.locale.bind(ASUKA_LOCALE_NAMESPACE)
@@ -66,9 +50,8 @@ export function apply(ctx: Context): void {
     id: 'asuka-school-theme',
     order: 40,
     label: () => sectionLabel('section.title'),
-    store,
     locale: ASUKA_LOCALE_NAMESPACE,
-    inject: injectActions,
+    inject: () => settingsProps,
   }, AsukaSection))
 
   ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({

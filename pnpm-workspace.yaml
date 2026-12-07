@@ -1,5 +1,14 @@
 allowBuilds:
   esbuild: true
+# Patched and aligned resolutions in the local dev/test graph, not in consumers' DSH hosts.
+overrides:
+  # The renderer's wildcard must resolve to the same React 19 types as the root.
+  '@types/react-test-renderer@19.3.1>@types/react': '~19.3.1'
+  'vitest@4.1.12>vite': '8.2.4'
+  'postcss@8.5.26>source-map-js': '1.2.2'
+  '@deepseek-ai/dsh-host-webserver@0.2.3-alpha.3>compression': '1.8.2'
+  'ajv@8.20.0>fast-uri': '3.1.9'
+  '@deepseek-ai/dsh-api-gateway@0.2.3-alpha.3>ws': '8.23.0'
 minimumReleaseAgeExclude:
   - '@deepseek-ai/dsh-agent-default-model@0.2.0-rc.2 || 0.2.1-rc.2'
   - '@deepseek-ai/dsh-agent-preset-registry@0.2.0-rc.2 || 0.2.1-rc.2'

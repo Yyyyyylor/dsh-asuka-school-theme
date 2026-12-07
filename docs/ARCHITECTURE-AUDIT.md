@@ -26,6 +26,18 @@ entry-owned profile forms; `settings.configure({ auto: false })` suppresses
 the generated page because this plugin supplies its own section. The unchanged
 entry ID lets DSH migrate the old settings document. Client `configForms.get`
 provides shared, revision-fenced writes; scene selection and reset are atomic.
+On `0.2.3-alpha.3`, a ready ConfigForm can still be read-only. The controller
+checks writability before queueing and sending, handles refusal and transport
+failure, and overlays pending edits on the last accepted Host snapshot. It
+submits one write at a time: DSH only publishes the latest queued ConfigForm
+response and does not reload on transport rejection. This lets each successful
+write reach the mirror before the next submission, without hiding unrelated
+Host updates or delaying optimistic interactions. Range previews are separate:
+closing the page drops only the uncommitted preview, and a failed commit
+restores the inline wallpaper values without discarding a newer draft. Both
+slots subscribe to one controller-owned snapshot store; their inject functions
+return stable props without reading the Host or writing during render.
+
 The former client-runtime barrel is replaced by Cordis `Context`,
 `dsh-client-store`, `dsh-client-ui-settings/client`, and
 `dsh-api-session-controller/client`. Slot contracts remain in `dsh-client-ui-slots`;
@@ -106,8 +118,9 @@ documented in [LIQUID-GLASS.md](LIQUID-GLASS.md).
 The controller does not persist changes to DSH's Light / Dark / System preference.
 The existing presenter applies inline body tokens, the dark-theme attribute, and
 root color-scheme while a scene is enabled, restoring its captured baseline on Off
-or disposal. This behavior is preserved in the compatibility update. The glass
-palette is staged in a detached style declaration and committed with one body
+or disposal. The palette and both settings selectors share one resolved Auto
+scene; the boundary timer stays active even when wallpaper is turned off.
+The palette is staged in a detached style declaration and committed with one body
 style mutation, including baseline restoration. Unrelated inline properties and
 their priorities are retained; unchanged palettes skip the style commit. The
 stylesheet also targets semantic attributes and selected host DOM structures
@@ -118,13 +131,20 @@ when the host changes. No host component is replaced.
 
 The three image routes use exact registered paths, GET/HEAD only, fixed package
 paths, correct WebP MIME types, immutable caching, and `nosniff`. A request
-cannot select a filename or escape the package directory.
+cannot select a filename or escape the package directory. The handler opens
+each fixed path once and checks metadata from that same file handle. HEAD
+does not stream; both HEAD and GET release the handle on errors or disconnect.
+After headers are committed, a read error ends the partial response rather
+than trying to send a second status.
 
 Wallpaper decoding retains at most the three allowlisted Image resources and
 their pending/ready promises. Repeated scene selection and A/B/A races share
 decoding work; failed loads are evicted so preload and foreground retries remain
-possible. Disposal clears the cache, pending frames and preloads; stale completions
-cannot repopulate it or revive removed layers. Each wallpaper layer applies its
-scene filter and blur before the existing opacity crossfade. The root remains
+possible. If the selected wallpaper fails, reselecting that scene explicitly
+can retry it without leaving the scene, and pending loads still deduplicate.
+Disposal clears the cache, pending frames and preloads; stale completions
+cannot start another load, repopulate the cache or revive removed layers. Each
+wallpaper layer applies its scene filter and blur before the existing opacity
+crossfade. The root remains
 an unfiltered clipping/opacity container, avoiding a blur of its changing combined
 children. Glass backdrop filters and transition durations remain unchanged.

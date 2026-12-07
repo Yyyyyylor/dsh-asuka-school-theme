@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 
@@ -22,7 +22,7 @@ export function SessionTitleEditor({ sessionId, useSessions, renameTitle, t }: S
   const composingRef = useRef(false)
   const savingRef = useRef(false)
   const mountedRef = useRef(true)
-  const focusTimerRef = useRef<ReturnType<typeof setTimeout>>()
+  const focusTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const trimmedDraft = draft.trim()
 
   useEffect(() => {

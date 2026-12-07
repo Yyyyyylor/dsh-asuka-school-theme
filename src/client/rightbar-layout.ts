@@ -86,12 +86,17 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
     if (disposed) return
     const active = root.body.hasAttribute('data-asuka-school-theme')
     const frames = new Set(root.querySelectorAll<HTMLElement>(FRAME))
+    const widths = new Map<HTMLElement, number>()
+    if (active) {
+      for (const frame of frames) widths.set(frame, frame.getBoundingClientRect().width)
+    }
     for (const [frame, state] of states) {
-      if (!active || !frames.has(frame) || frame.getBoundingClientRect().width >= 768) restore(frame, state)
+      const width = widths.get(frame)
+      if (!active || width === undefined || width >= 768) restore(frame, state)
     }
     if (!active) return
     for (const frame of frames) {
-      const width = frame.getBoundingClientRect().width
+      const width = widths.get(frame) ?? 0
       if (width >= 768 || width <= 0) continue
       const panel = frame.querySelector<HTMLElement>(`${PANEL}:not([hidden], [hidden] *)`)
       if (!panel) {

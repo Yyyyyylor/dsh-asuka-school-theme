@@ -31,10 +31,9 @@ function readAsset(url: string): Promise<{ status: number | undefined, type: str
   })
 }
 
-describe('DSH 0.2.2-rc.5 contracts', () => {
+describe('DSH 0.2.3-alpha.3 contracts', () => {
   it('exports a fully live Config with defaults and validates the actual Cordis schema contract', () => {
     expect(typeof SettingsForms.prototype.configure).toBe('function')
-    expect('register' in SettingsForms.prototype).toBe(false)
     expect(plugin.Config.meta.volatile).toBe(true)
     expect(resolveConfig(plugin, {}).get()).toEqual(DEFAULT_ASUKA_SETTINGS)
     expect(resolveConfig(plugin, { wallpaperPeriod: 'night', wallpaperOpacity: 1 }).get()).toMatchObject({ wallpaperPeriod: 'night', wallpaperOpacity: 1 })
@@ -67,7 +66,7 @@ describe('DSH 0.2.2-rc.5 contracts', () => {
   })
 
   it('materializes the built lazy-CJS bundle using the platform seed exports', async () => {
-    // These imports are present in the installed 0.2.2-rc.5 Web frontend's staticModules seed.
+    // These imports are present in the installed 0.2.3-alpha.3 Web frontend's staticModules seed.
     const seeds: Record<string, unknown> = { react: React, 'react/jsx-runtime': jsxRuntime, '@deepseek-ai/dsh-client-store': clientStore }
     let loaded: { id: string, factory: (require: (id: string) => unknown) => { apply: unknown } } | undefined
     runInNewContext(await readFile('lib/client.js', 'utf8'), { window: { __ModuleLoader__: { load: (entry: typeof loaded) => { loaded = entry } } } })

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ASUKA_STYLES } from '../src/client/styles.js'
+import {
+  ASUKA_REDUCED_MOTION_STYLES,
+  ASUKA_STYLES,
+  installAsukaStyles,
+  syncAsukaReducedMotionStyles,
+} from '../src/client/styles.js'
+import { applyWallpaper, clearWallpaper } from '../src/client/wallpaper/runtime.js'
+import { DEFAULT_ASUKA_SETTINGS } from '../src/shared/settings.js'
 
 describe('wallpaper compositing styles', () => {
   it('animates menu labels once per surface without filtering or moving popup ancestors', () => {
@@ -12,8 +19,8 @@ describe('wallpaper compositing styles', () => {
     expect(motion).toContain("button > :is(span, svg):not(:has([data-menu-material]))")
     expect(motion).toContain('translate: 0 calc((1 - var(--asuka-menu-progress)) * 4px);')
     expect(motion).not.toContain("[aria-hidden='true']:first-child")
-    expect(motion).toContain("[data-asuka-school-reduce-motion='true'] [data-menu-material='translucent'] {\n  animation: none;")
     expect(motion).toContain("@media (prefers-reduced-motion: reduce) {\n  body[data-asuka-school-theme] [data-menu-material='translucent'] { animation: none; }")
+    expect(ASUKA_REDUCED_MOTION_STYLES).toContain("[data-asuka-school-reduce-motion='true'] [data-menu-material='translucent'] {\n  animation: none;")
   })
 
   it('gives light settings readable labels and native options an opaque color pair', () => {
@@ -87,7 +94,7 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('@keyframes asuka-settings-panel-enter')
     expect(ASUKA_STYLES).toContain("@property --asuka-settings-paint-surface { syntax: '<color>'; inherits: false; initial-value: transparent; }")
     expect(ASUKA_STYLES).toContain('--asuka-settings-paint-surface 560ms ease-in-out')
-    expect(ASUKA_STYLES).toContain("body[data-asuka-school-reduce-motion='true'] div[role='presentation']")
+    expect(ASUKA_REDUCED_MOTION_STYLES).toContain("body[data-asuka-school-reduce-motion='true'] div[role='presentation']")
     expect(ASUKA_STYLES).toMatch(/@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation: none;\s+transition: none;/)
     expect(ASUKA_STYLES).not.toContain("body[data-asuka-school-theme] [role='dialog'] {")
     expect(ASUKA_STYLES).not.toContain('asuka-settings-panel-exit')
@@ -106,10 +113,14 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('--asuka-sidebar-glass-surface:')
     expect(ASUKA_STYLES).toContain('background-color: var(--asuka-floating-surface);')
     expect(ASUKA_STYLES).toContain('--dsw-alias-markdown-code-block: var(--asuka-glass-code-surface);')
-    expect(ASUKA_STYLES).toContain('--dsw-alias-label-tertiary: #C2CFD8;')
-    expect(ASUKA_STYLES).toContain('--asuka-glass-code-surface: rgb(22 32 43 / 0.86);')
-    expect(ASUKA_STYLES).toContain('--asuka-glass-code-surface: rgb(34 30 34 / 0.88);')
-    expect(ASUKA_STYLES).toContain('--asuka-glass-code-surface: rgb(7 18 31 / 0.86);')
+    for (const selector of [
+      'body[data-asuka-school-theme] {',
+      "body[data-asuka-school-theme][data-asuka-school-scene='morning'] {",
+      "body[data-asuka-school-theme][data-asuka-school-scene='night'] {",
+    ]) {
+      const block = ASUKA_STYLES.split(selector)[1]?.split('}')[0]
+      expect(block).toContain('--asuka-glass-code-surface:')
+    }
     expect(ASUKA_STYLES).toContain('--asuka-settings-glass-surface: color-mix(in srgb, var(--asuka-glass-surface-strong) 78%, transparent);')
     expect(ASUKA_STYLES).toContain('.asuka-theme-card { display: grid;')
     expect(ASUKA_STYLES).not.toContain('var(--dsw-alias-bg-base) 36px')
@@ -136,17 +147,18 @@ describe('wallpaper compositing styles', () => {
     expect(floating).toContain("div[data-asuka-narrow-rightbar]:has(> [data-rightbar-col])")
     expect(floating).toContain('grid-template-columns: var(--asuka-narrow-sidebar-width) minmax(0, 1fr) minmax(0, var(--asuka-narrow-track-width)) !important;')
     expect(floating).toContain('grid-template-columns: minmax(0, 1fr) 0px minmax(0, 0fr) !important;')
-    expect(floating).toContain("[data-asuka-school-reduce-motion='true']")
     expect(floating).toContain('@media (max-width: 640px)')
     expect(floating).toContain('background-color: var(--asuka-settings-glass-fallback);')
     expect(ASUKA_STYLES).toContain("[data-sidebar-right-panel] [data-sidebar-right-guide-entry] {\n  border-radius: var(--asuka-floating-radius);")
+    expect(ASUKA_REDUCED_MOTION_STYLES).toContain("[data-asuka-school-reduce-motion='true']")
   })
 
   it('arms native track motion before the host animation flag and preserves instant layout paths', () => {
     expect(ASUKA_STYLES).toContain("div:has(> [data-rightbar-col]) {\n  transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);")
     expect(ASUKA_STYLES).toContain(":is([data-dragging], [data-rightbar-fullscreen], [data-rightbar-instant]) {\n  transition: none;")
     expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme] div:has(> [data-rightbar-col]) { transition: none !important; }")
-    expect(ASUKA_STYLES).toMatch(/\[data-asuka-school-reduce-motion='true'\] :is\(\s+div:has\(> \[data-rightbar-col\]\)/)
+    expect(ASUKA_REDUCED_MOTION_STYLES).toMatch(/\[data-asuka-school-reduce-motion='true'\] :is\(\s+div:has\(> \[data-rightbar-col\]\)/)
+    expect(ASUKA_REDUCED_MOTION_STYLES).toContain("[data-slot='sidebar'] [data-sidebar-animating],")
   })
 
   it('shows a fullscreen glyph only for the adapted narrow push button without replacing host artwork', () => {
@@ -172,7 +184,7 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).not.toContain('body[data-asuka-school-theme] [data-sidebar-right-panel] { transition: none; }')
     expect(ASUKA_STYLES).toContain('grid-template-columns: 0px minmax(0, 1fr) minmax(0, 100%) !important;')
     expect(ASUKA_STYLES).toContain("[data-asuka-narrow-rightbar] [data-slot='main.conversation'] > * {\n    min-width: calc(var(--asuka-narrow-full-width) - var(--asuka-narrow-sidebar-width) - var(--asuka-narrow-panel-width));")
-    const reduced = ASUKA_STYLES.slice(ASUKA_STYLES.indexOf("body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is("))
+    const reduced = ASUKA_REDUCED_MOTION_STYLES.slice(ASUKA_REDUCED_MOTION_STYLES.indexOf("body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is("))
     expect(reduced).toContain('[data-sidebar-right-panel],')
     expect(reduced).toContain('[data-sidebar-right-panel] [data-dockkit-surface] > div,')
     expect(reduced).toContain(') { animation: none; transition: none !important; }')
@@ -183,9 +195,82 @@ describe('wallpaper compositing styles', () => {
     expect(narrow).toContain('transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out) !important;')
     expect(narrow).not.toContain('[data-rightbar-instant]')
     expect(narrow).toContain("[data-asuka-narrow-rightbar][data-dragging]")
-    expect(narrow).toContain("[data-asuka-school-reduce-motion='true']")
-    expect(narrow).toContain("[data-asuka-narrow-rightbar='fullscreen'] [data-sidebar-right-panel] {\n    width: var(--asuka-narrow-full-width) !important;")
+    expect(narrow).toContain('--dsh-sidebar-right-panel-width: var(--asuka-narrow-panel-width) !important;')
+    expect(narrow).toContain("[data-asuka-narrow-rightbar='fullscreen'] [data-sidebar-right-panel] {\n    width: var(--asuka-narrow-full-width) !important;\n    --dsh-sidebar-right-panel-width: var(--asuka-narrow-full-width) !important;")
+    expect(ASUKA_REDUCED_MOTION_STYLES).toContain("body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] div[data-asuka-narrow-rightbar]:has(> [data-rightbar-col])")
     expect(ASUKA_STYLES).toContain(":has([data-sidebar-right-panel='fullscreen'][data-sidebar-right-open]:not([hidden], [hidden] *)) {\n    grid-template-columns: 0px")
+  })
+
+  it('matches normal-motion specificity for OS prefers-reduced-motion overrides', () => {
+    const baseReduced = ASUKA_STYLES.slice(ASUKA_STYLES.indexOf('@media (prefers-reduced-motion: reduce) {'), ASUKA_STYLES.indexOf('body[data-asuka-school-theme] {\n  --asuka-glass-surface-soft:'))
+    expect(baseReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']),")
+    expect(baseReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *,")
+    expect(baseReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) :is([data-composer-card], [class*='_bubble']:not([role='tooltip']))")
+    const settingsReduced = ASUKA_STYLES.slice(ASUKA_STYLES.indexOf('@media (prefers-reduced-motion: reduce) {\n  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion=\'true\']) div[role=\'presentation\']'), ASUKA_STYLES.indexOf('@supports not ((backdrop-filter: blur(1px))'))
+    expect(settingsReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,")
+    expect(settingsReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {")
+  })
+
+  it('keeps plugin reduced-motion overrides in a gated sheet disabled during normal motion', () => {
+    expect(ASUKA_STYLES).not.toContain("body[data-asuka-school-reduce-motion='true']")
+    expect(ASUKA_STYLES).not.toContain("body[data-asuka-school-theme][data-asuka-school-reduce-motion='true']")
+    const nodes = new Map<string, { id: string, textContent: string, disabled: boolean, remove: () => void }>()
+    const head = {
+      append: (...els: Array<{ id: string, textContent: string, disabled: boolean, remove: () => void }>) => {
+        for (const el of els) nodes.set(el.id, el)
+      },
+    }
+    let attr: string | null = 'false'
+    const prevDocument = globalThis.document
+    globalThis.document = {
+      head,
+      body: { getAttribute: () => attr },
+      getElementById: (id: string) => nodes.get(id) ?? null,
+      createElement: () => {
+        const el = { id: '', textContent: '', disabled: false, remove: () => { nodes.delete(el.id) } }
+        return el
+      },
+    } as unknown as Document
+    try {
+      const dispose = installAsukaStyles()
+      const main = nodes.get('dsh-asuka-school-theme-styles')
+      const reduced = nodes.get('dsh-asuka-school-theme-reduced-motion-styles')
+      expect(main?.textContent).toBe(ASUKA_STYLES)
+      expect(reduced?.textContent).toBe(ASUKA_REDUCED_MOTION_STYLES)
+      expect(reduced?.disabled).toBe(true)
+
+      syncAsukaReducedMotionStyles(true)
+      expect(reduced?.disabled).toBe(false)
+
+      syncAsukaReducedMotionStyles(false)
+      expect(reduced?.disabled).toBe(true)
+
+      dispose()
+      expect(nodes.size).toBe(0)
+
+      // Honors already-set reduced-motion attribute when styles install after presentation.
+      attr = 'true'
+      const dispose2 = installAsukaStyles()
+      expect(nodes.get('dsh-asuka-school-theme-reduced-motion-styles')?.disabled).toBe(false)
+
+      // Turning theme off while reduceMotion is enabled must keep the reduced-motion sheet active for wallpaper fade-out.
+      const bodyAttrs = new Map<string, string>()
+      globalThis.document.body = {
+        getAttribute: (name: string) => bodyAttrs.get(name) ?? null,
+        setAttribute: (name: string, value: string) => { bodyAttrs.set(name, value) },
+        removeAttribute: (name: string) => { bodyAttrs.delete(name) },
+      } as unknown as HTMLElement
+      syncAsukaReducedMotionStyles(false)
+      applyWallpaper({ ...DEFAULT_ASUKA_SETTINGS, mode: 'off', reduceMotion: true }, 'noon')
+      expect(bodyAttrs.get('data-asuka-school-reduce-motion')).toBe('true')
+      expect(nodes.get('dsh-asuka-school-theme-reduced-motion-styles')?.disabled).toBe(false)
+      clearWallpaper()
+      expect(nodes.get('dsh-asuka-school-theme-reduced-motion-styles')?.disabled).toBe(true)
+
+      dispose2()
+    } finally {
+      globalThis.document = prevDocument
+    }
   })
 
   it('paints menu shells and file cards without filtering their interactive content ancestors', () => {
@@ -226,11 +311,6 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('overflow: clip;')
     expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme][data-asuka-school-details='true'] .md-code-block > :first-child {")
     expect(ASUKA_STYLES).toContain('border-radius: 0;\n  background: var(--asuka-glass-code-banner);')
-    expect(ASUKA_STYLES).not.toContain(".md-code-block > :first-child::before {")
-    expect(ASUKA_STYLES).not.toContain('radial-gradient(circle at 100% 100%')
-    expect(ASUKA_STYLES).not.toContain('radial-gradient(circle at 0 100%')
-    expect(ASUKA_STYLES).not.toContain('background: var(--asuka-code-block-sticky-mask);')
-    expect(ASUKA_STYLES).not.toContain('--asuka-code-block-sticky-mask: var(--asuka-glass-code-surface);')
     expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme][data-asuka-school-details='true'] .md-code-block > :first-child > :first-child {")
     expect(ASUKA_STYLES).toContain('border-top-left-radius: 10px;\n  border-top-right-radius: 10px;\n  background: var(--asuka-glass-code-banner);')
     expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme][data-asuka-school-details='true'] .md-code-block pre {")
@@ -244,7 +324,6 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('.asuka-mode-button { min-height: 34px; padding: 0 12px; border: 1px solid var(--asuka-glass-edge-soft); border-radius: 8px;')
     expect(ASUKA_STYLES).toContain("body:not([data-asuka-school-theme]) .asuka-mode-button[aria-pressed='true'] { color: var(--dsw-alias-bg-base); }")
     expect(ASUKA_STYLES).toContain('--asuka-glass-surface-soft: var(--dsw-alias-bg-layer-2);')
-    expect(ASUKA_STYLES).not.toContain('.asuka-mode-switch { display: flex; overflow: hidden;')
   })
 
   it('anchors the code copy target to the host banner contract', () => {

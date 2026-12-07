@@ -41,11 +41,19 @@ export function installDockCloseMotion(root: Document = document): () => void {
   }
   const resize = new view.ResizeObserver(entries => {
     for (const state of surfaces.values()) {
-      if (!entries.some(entry => entry.target === state.parent || entry.target === state.element || state.panes.has(entry.target as HTMLElement))) continue
-      const parentWidth = state.parent.getBoundingClientRect().width
-      if (Math.abs(parentWidth - state.parentWidth) > 0.5) cancel(state)
-      state.parentWidth = parentWidth
-      sample(state)
+      let parentResized = false
+      let surfaceOrPaneResized = false
+      for (const entry of entries) {
+        if (entry.target === state.parent) parentResized = true
+        else if (entry.target === state.element || state.panes.has(entry.target as HTMLElement)) surfaceOrPaneResized = true
+      }
+      if (!parentResized && !surfaceOrPaneResized) continue
+      if (parentResized) {
+        const parentWidth = state.parent.getBoundingClientRect().width
+        if (Math.abs(parentWidth - state.parentWidth) > 0.5) cancel(state)
+        state.parentWidth = parentWidth
+      }
+      if (state.split) sample(state)
     }
   })
   const canAnimate = (state: DockSurface) => root.body.hasAttribute('data-asuka-school-theme')

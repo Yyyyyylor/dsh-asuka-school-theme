@@ -1,5 +1,6 @@
-import { createReadStream } from 'node:fs'
-import { access, stat } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import { open, type FileHandle } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import { fileURLToPath } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -32,10 +33,10 @@ export function apply(ctx: Context): void {
     ctx.effect(() => ctx.webServer.register({
       kind: 'exact',
       path: `${ASSET_ROUTE_PREFIX}/${asset.name}`,
+      auth: 'anonymous',
       handler: createAssetHandler(filePath, asset.contentType),
     }), `asuka-school-theme: asset ${asset.name}`)
   }
-
 }
 
 /**
@@ -44,15 +45,21 @@ export function apply(ctx: Context): void {
  */
 export function createAssetHandler(filePath: string, contentType: string) {
   return async (request: { method?: string }, response: ServerResponse): Promise<void> => {
+    if (response.destroyed || response.writableEnded) return
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       response.writeHead(405, { Allow: 'GET, HEAD' })
       response.end()
       return
     }
 
+    let asset: FileHandle | undefined
     try {
-      await access(filePath)
-      const metadata = await stat(filePath)
+      // Open once; validate and stream the same object. Nonblocking open avoids
+      // waiting on an unexpected non-regular file before we can reject it.
+      asset = await open(filePath, constants.O_RDONLY | constants.O_NONBLOCK)
+      if (response.destroyed || response.writableEnded) return
+      const metadata = await asset.stat()
+      if (response.destroyed || response.writableEnded) return
       if (!metadata.isFile()) {
         respondNotFound(response)
         return
@@ -64,13 +71,20 @@ export function createAssetHandler(filePath: string, contentType: string) {
         'Cache-Control': ASSET_CACHE_CONTROL,
         'X-Content-Type-Options': 'nosniff',
       })
-      if (request.method === 'HEAD') {
+      if (request.method === 'HEAD' || metadata.size === 0) {
         response.end()
         return
       }
-      createReadStream(filePath).pipe(response)
+      await pipeline(asset.createReadStream({ end: metadata.size - 1 }), response)
     } catch {
-      respondNotFound(response)
+      if (response.destroyed || response.writableEnded) return
+      // Once headers are committed there is no second HTTP response. Pipeline
+      // closes the stream on error or disconnect; terminate any partial body.
+      if (response.headersSent) response.destroy()
+      else respondNotFound(response)
+    } finally {
+      // Also covers HEAD, invalid metadata and disconnects while opening.
+      await asset?.close().catch(() => undefined)
     }
   }
 }

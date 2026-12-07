@@ -1,6 +1,6 @@
-import type { PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
-import { resolveWallpaperPeriod, type AsukaMode, type WallpaperPeriod } from '../../shared/settings.js'
-import type { createAsukaSettingsStore } from './settings-store.js'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { AsukaMode, WallpaperPeriod } from '../../shared/settings.js'
+import { availabilityMessage, type AsukaSettingsInjected } from './settings-store.js'
 
 interface AsukaQuickRowInjected {
   setMode: (mode: AsukaMode) => void
@@ -8,28 +8,22 @@ interface AsukaQuickRowInjected {
 }
 
 type AsukaQuickRowProps = PropsRuntime<'settings.general.item'>
-  & PropsStore<ReturnType<typeof createAsukaSettingsStore>>
+  & AsukaSettingsInjected
   & PropsLocale<'settings.asuka-school'>
   & AsukaQuickRowInjected
 
 const SCENES = ['off', 'morning', 'noon', 'night'] as const
-type Scene = (typeof SCENES)[number]
-
-export function AsukaQuickRow({ t, useStore, setMode, setScene }: AsukaQuickRowProps) {
-  const status = useStore(state => state.status)
-  const mode = useStore(state => state.settings.mode)
-  const wallpaperPeriod = useStore(state => state.settings.wallpaperPeriod)
-  const disabled = status !== 'ready'
-  const selectedScene: Scene = mode === 'off'
-    ? 'off'
-    : resolveWallpaperPeriod(wallpaperPeriod)
+export function AsukaQuickRow({ t, useAsukaSettings, setMode, setScene }: AsukaQuickRowProps) {
+  const view = useAsukaSettings()
+  const availability = availabilityMessage(view)
 
   return (
     <section className="asuka-quick-row" aria-label={t('quick.label')}>
       <div className="asuka-quick-copy">
         <span className="asuka-kicker">{t('quick.kicker')}</span>
         <strong>{t('quick.label')}</strong>
-        <p>{disabled ? t('section.loading') : t('quick.description')}</p>
+        <p>{t(availability ?? 'quick.description')}</p>
+        {view.writeFailed && <p role="alert">{t('section.writeFailed')}</p>}
       </div>
       <div className="asuka-mode-switch" role="group" aria-label={t('quick.label')}>
         {SCENES.map(scene => (
@@ -37,8 +31,8 @@ export function AsukaQuickRow({ t, useStore, setMode, setScene }: AsukaQuickRowP
             key={scene}
             className="asuka-mode-button"
             type="button"
-            aria-pressed={selectedScene === scene}
-            disabled={disabled}
+            aria-pressed={view.scene === scene}
+            disabled={!view.writable}
             onClick={() => scene === 'off' ? setMode('off') : setScene(scene)}
           >
             {scene === 'off' ? t('mode.off') : t(`scene.${scene}`)}

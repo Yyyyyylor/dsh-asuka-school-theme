@@ -1,12 +1,18 @@
-import { type AsukaThemeSettings } from '../../shared/settings.js';
+import { type AsukaThemeSettings, type WallpaperPeriod } from '../../shared/settings.js';
 export interface AsukaSettingsViewState {
     status: 'loading' | 'ready' | 'unavailable';
+    writable: boolean;
     settings: AsukaThemeSettings;
-    revision: number;
+    scene: 'off' | WallpaperPeriod;
+    writeFailed: boolean;
 }
-type AsukaSettingsStoreActions = {
-    sync: (draft: AsukaSettingsViewState, next: AsukaSettingsViewState) => void;
+export interface AsukaSettingsInjected {
+    useAsukaSettings(): AsukaSettingsViewState;
+}
+export declare function availabilityMessage({ status, writable }: AsukaSettingsViewState): "section.loading" | "section.unavailable" | "section.readOnly" | undefined;
+/** One controller-owned view for both settings slots; rendering never writes to it. */
+export declare function createAsukaSettingsStore(): {
+    sync(next: AsukaSettingsViewState): void;
+    useAsukaSettings: () => AsukaSettingsViewState;
 };
-export declare function createAsukaSettingsStore(): import("@deepseek-ai/dsh-client-store").EngineStoreHandle<AsukaSettingsViewState, AsukaSettingsStoreActions>;
-export {};
 //# sourceMappingURL=settings-store.d.ts.map

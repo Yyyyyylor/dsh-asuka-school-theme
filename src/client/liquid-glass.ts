@@ -22,15 +22,32 @@ export function createLensMap(width: number, height: number, radius: number): {
   const r = Math.max(1, Math.min(radius, width / 2, height / 2))
   const rim = Math.min(18, Math.max(6, r * 0.85), Math.min(width, height) / 3)
   const pixels = new Uint8ClampedArray(w * h * 4)
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const px = (x + 0.5) * width / w - width / 2
-      const py = (y + 0.5) * height / h - height / 2
-      const qx = Math.abs(px) - (width / 2 - r)
-      const qy = Math.abs(py) - (height / 2 - r)
-      const ax = Math.max(qx, 0), ay = Math.max(qy, 0)
+  // Fill neutral [128, 128, 128, 255] once, then evaluate only the rim band.
+  pixels[0] = 128
+  pixels[1] = 128
+  pixels[2] = 128
+  pixels[3] = 255
+  new Uint32Array(pixels.buffer, pixels.byteOffset, w * h).fill(new Uint32Array(pixels.buffer, pixels.byteOffset, 1)[0]!)
+  const halfW = width / 2
+  const halfH = height / 2
+  const innerX = halfW - r
+  const innerY = halfH - r
+  // Any pixel strictly inside halfW - max(r, rim) and halfH - max(r, rim) has
+  // qx <= 0, qy <= 0 and distance >= rim, so its displacement is guaranteed 0.
+  const margin = Math.max(r, rim)
+  const skipXStart = halfW > margin ? Math.ceil((margin / width) * w) + 1 : w
+  const skipXEnd = halfW > margin ? Math.floor(((width - margin) / width) * w) - 1 : -1
+  const skipYStart = halfH > margin ? Math.ceil((margin / height) * h) + 1 : h
+  const skipYEnd = halfH > margin ? Math.floor(((height - margin) / height) * h) - 1 : -1
+  const hasInterior = skipXStart <= skipXEnd && skipYStart <= skipYEnd
+  const paintRow = (y: number, xStart: number, xEnd: number, py: number, qy: number, ay: number) => {
+    for (let x = xStart; x < xEnd; x++) {
+      const px = (x + 0.5) * width / w - halfW
+      const qx = Math.abs(px) - innerX
+      const ax = Math.max(qx, 0)
       const length = Math.hypot(ax, ay)
       const distance = r - (length + Math.min(Math.max(qx, qy), 0))
+      if (distance < 0 || distance >= rim) continue
       let nx = 0, ny = 0
       if (length > 0) { nx = ax / length; ny = ay / length }
       else if (qx > qy) nx = 1
@@ -38,12 +55,21 @@ export function createLensMap(width: number, height: number, radius: number): {
       // A curved shoulder, peaking just inside the edge and fading to a flat
       // center. Keep outside pixels neutral to avoid colored clipping fringes.
       const t = Math.max(0, Math.min(1, distance / rim))
-      const bend = distance >= 0 && distance < rim ? Math.sin(Math.PI * t) * 0.48 : 0
+      const bend = Math.sin(Math.PI * t) * 0.48
       const offset = (y * w + x) * 4
       pixels[offset] = Math.round(127.5 - Math.sign(px) * nx * bend * 255)
       pixels[offset + 1] = Math.round(127.5 - Math.sign(py) * ny * bend * 255)
-      pixels[offset + 2] = 128
-      pixels[offset + 3] = 255
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const py = (y + 0.5) * height / h - halfH
+    const qy = Math.abs(py) - innerY
+    const ay = Math.max(qy, 0)
+    if (hasInterior && y >= skipYStart && y <= skipYEnd) {
+      paintRow(y, 0, skipXStart, py, qy, ay)
+      paintRow(y, skipXEnd + 1, w, py, qy, ay)
+    } else {
+      paintRow(y, 0, w, py, qy, ay)
     }
   }
   return { width: w, height: h, pixels, scale: rim * 1.65 }
@@ -58,6 +84,13 @@ interface Lens {
   attribute: string | null
   renderer: string | null
 }
+
+interface DecodedMap {
+  href: string
+  scale: number
+}
+
+const MAX_MAP_CACHE = 24
 
 /** Local reflection fades with distance from the rim; the center stays quiet. */
 export function glassHighlight(width: number, height: number, x: number, y: number) {
@@ -89,18 +122,39 @@ export function installLiquidGlass(root: Document = document): () => void {
   svg.append(defs)
   root.body.append(svg)
   const lenses = new Map<HTMLElement, Lens>()
+  const mapCache = new Map<string, DecodedMap>()
+  const inFlightMaps = new Map<string, Promise<DecodedMap | undefined>>()
   const reduced = view.matchMedia('(prefers-reduced-motion: reduce)')
   let sequence = 0, timer = 0, frame = 0, disposed = false
   let gpu: GlassGPU | undefined
   let gpuState: 'idle' | 'pending' | 'ready' | 'fallback' = 'idle'
   let gpuEpoch = 0
+  let cacheEpoch = 0
   let light: HTMLElement | undefined
   let pointer: { element: HTMLElement, x: number, y: number } | undefined
   const active = () => root.body.hasAttribute('data-asuka-school-theme')
   const motion = () => active() && !reduced.matches && root.body.dataset.asukaSchoolReduceMotion !== 'true'
   const invalidate = () => { for (const lens of lenses.values()) lens.size = '' }
+  const clearGPUMaps = () => {
+    for (const key of mapCache.keys()) if (key.startsWith('gpu:')) mapCache.delete(key)
+    for (const key of inFlightMaps.keys()) if (key.startsWith('gpu:')) inFlightMaps.delete(key)
+  }
+  const clearAllMaps = () => {
+    cacheEpoch++
+    mapCache.clear()
+    inFlightMaps.clear()
+  }
+  const touchMap = (key: string, value: DecodedMap) => {
+    mapCache.delete(key)
+    mapCache.set(key, value)
+    if (mapCache.size > MAX_MAP_CACHE) {
+      const oldest = mapCache.keys().next().value
+      if (oldest !== undefined) mapCache.delete(oldest)
+    }
+  }
   const stopGPU = () => {
     gpuEpoch++
+    clearGPUMaps()
     gpu?.dispose()
     gpu = undefined
     gpuState = 'idle'
@@ -159,6 +213,56 @@ export function installLiquidGlass(root: Document = document): () => void {
     for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
     return node
   }
+  const loadDecodedMap = (
+    cacheKey: string,
+    width: number,
+    height: number,
+    radius: number,
+    dpr: number,
+    renderer: GlassGPU | undefined,
+    epoch: number,
+  ): Promise<DecodedMap | undefined> => {
+    const existing = inFlightMaps.get(cacheKey)
+    if (existing) return existing
+    const cacheGen = cacheEpoch
+    const task = (async (): Promise<DecodedMap | undefined> => {
+      let href: string, scale: number
+      if (renderer) {
+        const map = await renderer.render(width, height, radius, dpr)
+        href = map.href
+        scale = map.scale
+      } else {
+        const map = createLensMap(width, height, radius)
+        canvas.width = map.width
+        canvas.height = map.height
+        const data = context.createImageData(map.width, map.height)
+        data.data.set(map.pixels)
+        context.putImageData(data, 0, 0)
+        href = canvas.toDataURL()
+        scale = map.scale
+      }
+      // Verify that this document can actually decode the data image (including
+      // its CSP) before caching or enabling an SVG filter that depends on it.
+      const image = new view.Image()
+      image.src = href
+      try {
+        await image.decode()
+      } catch {
+        return undefined
+      }
+      const decoded: DecodedMap = { href, scale }
+      if (cacheGen === cacheEpoch && !disposed && !root.hidden && active() && (!renderer || epoch === gpuEpoch)) {
+        touchMap(cacheKey, decoded)
+      }
+      return decoded
+    })()
+    inFlightMaps.set(cacheKey, task)
+    const cleanup = () => {
+      if (inFlightMaps.get(cacheKey) === task) inFlightMaps.delete(cacheKey)
+    }
+    task.then(cleanup, cleanup)
+    return task
+  }
   const update = async (element: HTMLElement, lens: Lens) => {
     // Layout dimensions stay stable through Settings/menu entrance transforms.
     const width = element.offsetWidth, height = element.offsetHeight
@@ -177,25 +281,20 @@ export function installLiquidGlass(root: Document = document): () => void {
       return
     }
     lens.size = size
+    const cacheKey = renderer ? `gpu:${epoch}:${width}:${height}:${radius}:${dpr}` : `cpu:${width}:${height}:${radius}`
     // Keep the previous decoded map/material visible while its replacement
     // is prepared. Only initial activation needs the frosted fallback.
     try {
-      let href: string, scale: number
-      if (renderer) {
-        const map = await renderer.render(width, height, radius, dpr)
-        href = map.href
-        scale = map.scale
+      const cached = mapCache.get(cacheKey)
+      let decoded: DecodedMap | undefined
+      if (cached) {
+        touchMap(cacheKey, cached)
+        decoded = cached
       } else {
-        const map = createLensMap(width, height, radius)
-        canvas.width = map.width
-        canvas.height = map.height
-        const data = context.createImageData(map.width, map.height)
-        data.data.set(map.pixels)
-        context.putImageData(data, 0, 0)
-        href = canvas.toDataURL()
-        scale = map.scale
+        decoded = await loadDecodedMap(cacheKey, width, height, radius, dpr, renderer, epoch)
       }
-      if (disposed || epoch !== gpuEpoch || lens.size !== size || lenses.get(element) !== lens) return
+      if (!decoded || disposed || root.hidden || !active() || epoch !== gpuEpoch || lenses.get(element) !== lens || lens.size !== size) return
+      const { href, scale } = decoded
       // feImage defaults to the filter region. The browser stretches the
       // decoded map during room motion without per-frame SVG attribute writes.
       const parts: SVGElement[] = [primitive('feImage', { href, preserveAspectRatio: 'none', result: 'lens' })]
@@ -224,18 +323,11 @@ export function installLiquidGlass(root: Document = document): () => void {
           values: `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 ${strength} 0 0`, result: 'optical-light' }),
         primitive('feBlend', { in: 'optical-light', in2: 'optical-background', mode: 'screen' }))
       }
-      // Verify that this document can actually decode the data image (including
-      // its CSP) before enabling an SVG filter that depends on it.
-      const image = new view.Image()
-      image.src = href
-      void image.decode().then(() => {
-        if (disposed || root.hidden || !active() || epoch !== gpuEpoch || lenses.get(element) !== lens || lens.size !== size) return
-        lens.filter.replaceChildren(...parts)
-        lens.ready = true
-        element.style.setProperty('--asuka-liquid-filter', `url("#${lens.filter.id}")`)
-        element.setAttribute('data-asuka-liquid-glass', 'true')
-        element.setAttribute('data-asuka-liquid-renderer', renderer ? 'webgpu' : 'svg')
-      }, () => { /* Keep the decoded map, or the initial frosted fallback. */ })
+      lens.filter.replaceChildren(...parts)
+      lens.ready = true
+      element.style.setProperty('--asuka-liquid-filter', `url("#${lens.filter.id}")`)
+      element.setAttribute('data-asuka-liquid-glass', 'true')
+      element.setAttribute('data-asuka-liquid-renderer', renderer ? 'webgpu' : 'svg')
     } catch {
       if (root.hidden) { lens.size = ''; return }
       if (renderer && !disposed && epoch === gpuEpoch) failGPU()
@@ -250,6 +342,7 @@ export function installLiquidGlass(root: Document = document): () => void {
     }
     if (disposed) return
     if (!active()) {
+      clearAllMaps()
       if (gpuState !== 'idle') stopGPU()
     } else startGPU()
     if (root.hidden) return
@@ -296,7 +389,10 @@ export function installLiquidGlass(root: Document = document): () => void {
   })
   tree.observe(root.body, { childList: true, subtree: true })
   const appearance = new view.MutationObserver(() => {
-    if (!active()) for (const [element, lens] of lenses) release(element, lens)
+    if (!active()) {
+      clearAllMaps()
+      for (const [element, lens] of lenses) release(element, lens)
+    }
     if (!active() && gpuState !== 'idle') stopGPU()
     // Scene and motion markers do not change the optical raster. Recheck the
     // dimensions, radius and detail strength without discarding a valid map.
@@ -334,6 +430,7 @@ export function installLiquidGlass(root: Document = document): () => void {
   sync()
   return () => {
     disposed = true
+    clearAllMaps()
     stopGPU()
     if (timer) view.clearTimeout(timer)
     resetLight()

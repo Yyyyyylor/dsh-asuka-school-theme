@@ -1,4 +1,5 @@
-import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
+import { act } from 'react'
+import { create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionTitleEditor } from '../src/client/session-title/SessionTitleEditor.js'
 
@@ -46,11 +47,13 @@ function keyEvent(key: string, isComposing = false) {
 
 describe('SessionTitleEditor', () => {
   beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   })
 
   afterEach(() => {
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   it('opens from the title action, focuses the current title, and submits a trimmed rename with Enter', async () => {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const presentation = vi.hoisted(() => ({ apply: vi.fn(), clear: vi.fn() }))
 const wallpaper = vi.hoisted(() => ({ apply: vi.fn(), clear: vi.fn(), updateAppearance: vi.fn() }))
@@ -21,6 +21,7 @@ describe('Asuka theme controller', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
+  afterEach(() => vi.useRealTimers())
 
   it('keeps one scene selected while its atomic three-field mutation settles', async () => {
     let value: AsukaThemeSettings = {
@@ -35,6 +36,7 @@ describe('Asuka theme controller', () => {
         writes.push([field, next])
         value = { ...value, [field]: next }
         watchers.forEach(listener => listener())
+        return true
       },
       mutate: async (ops: Array<{ op: string, path: string[], value?: unknown }>) => {
         for (const op of ops) {
@@ -86,6 +88,7 @@ describe('Asuka theme controller', () => {
         writes.push([field, next])
         value = { ...value, [field]: next }
         watchers.forEach(listener => listener())
+        return true
       },
       mutate: async (ops: Array<{ op: string, path: string[], value?: unknown }>) => {
         for (const op of ops) {
@@ -118,10 +121,9 @@ describe('Asuka theme controller', () => {
 
     controller.dispose()
     expect(vi.getTimerCount()).toBe(0)
-    vi.useRealTimers()
   })
 
-  it('does not resync a rejected scene write after disposal', async () => {
+  it('does not resync a rejected scene write or send a queued edit after disposal', async () => {
     let rejectWrite: ((reason?: unknown) => void) | undefined
     const failedWrite = new Promise<void>((_resolve, reject) => { rejectWrite = reject })
     const value: AsukaThemeSettings = {
@@ -130,7 +132,7 @@ describe('Asuka theme controller', () => {
     const scope = {
       getSnapshot: () => ({ status: 'ready' as const, value, revision: 1, base: {}, user: {}, writable: true, mode: 'host' as const }),
       subscribe: () => () => undefined,
-      set: () => failedWrite,
+      set: vi.fn(() => failedWrite),
       mutate: () => failedWrite,
       unset: async () => true,
     }
@@ -138,13 +140,15 @@ describe('Asuka theme controller', () => {
     const controller = createAsukaThemeController({ settings: scope as never, syncView: view => views.push(view) })
 
     controller.setScene('night')
-    expect(views).toHaveLength(2)
+    controller.setBlur(8)
+    expect(views).toHaveLength(3)
     controller.dispose()
     rejectWrite?.(new Error('host closed'))
     await Promise.resolve()
     await Promise.resolve()
 
-    expect(views).toHaveLength(2)
+    expect(views).toHaveLength(3)
+    expect(scope.set).not.toHaveBeenCalled()
     expect(wallpaper.apply).toHaveBeenCalledTimes(2)
   })
 
@@ -152,7 +156,7 @@ describe('Asuka theme controller', () => {
     const value = { ...DEFAULT_ASUKA_SETTINGS }
     const mutate = vi.fn().mockResolvedValue(false)
     const scope = {
-      getSnapshot: () => ({ status: 'ready' as const, value, revision: 1 }),
+      getSnapshot: () => ({ status: 'ready' as const, value, revision: 1, writable: true }),
       subscribe: () => () => undefined,
       mutate,
     }
@@ -162,17 +166,21 @@ describe('Asuka theme controller', () => {
     expect(views.at(-1)?.settings.wallpaperPeriod).toBe('night')
     await Promise.resolve()
     expect(views.at(-1)?.settings).toEqual(DEFAULT_ASUKA_SETTINGS)
+    expect(views.at(-1)?.writeFailed).toBe(true)
     expect(mutate).toHaveBeenCalledTimes(1)
     expect(mutate.mock.calls[0][0]).toHaveLength(3)
     controller.reset()
     expect(mutate.mock.calls[1][0]).toEqual(Object.keys(DEFAULT_ASUKA_SETTINGS).map(field => ({ op: 'unset', path: [field] })))
+    expect(views.at(-1)?.writeFailed).toBe(false)
+    await Promise.resolve()
+    expect(views.at(-1)?.writeFailed).toBe(true)
     controller.dispose()
   })
 
   it('does not let an older refused mutation erase a newer pending scene', async () => {
     const replies: Array<(accepted: boolean) => void> = []
     const scope = {
-      getSnapshot: () => ({ status: 'ready' as const, value: DEFAULT_ASUKA_SETTINGS, revision: 1 }),
+      getSnapshot: () => ({ status: 'ready' as const, value: DEFAULT_ASUKA_SETTINGS, revision: 1, writable: true }),
       subscribe: () => () => undefined,
       mutate: () => new Promise<boolean>(resolve => { replies.push(resolve) }),
     }
@@ -180,9 +188,11 @@ describe('Asuka theme controller', () => {
     const controller = createAsukaThemeController({ settings: scope as never, syncView: view => views.push(view) })
     controller.setScene('morning')
     controller.setScene('night')
+    expect(replies).toHaveLength(1)
     replies[0](false)
     await Promise.resolve()
     expect(views.at(-1)?.settings.wallpaperPeriod).toBe('night')
+    expect(views.at(-1)?.writeFailed).toBe(false)
     replies[1](false)
     await Promise.resolve()
     expect(views.at(-1)?.settings).toEqual(DEFAULT_ASUKA_SETTINGS)
@@ -197,7 +207,7 @@ describe('Asuka theme controller', () => {
     const watchers = new Set<() => void>()
     const replies: Array<() => void> = []
     const scope = {
-      getSnapshot: () => ({ status: 'ready' as const, value, revision }),
+      getSnapshot: () => ({ status: 'ready' as const, value, revision, writable: true }),
       subscribe: (listener: () => void) => { watchers.add(listener); return () => watchers.delete(listener) },
       mutate: (ops: Array<{ path: string[], value: unknown }>) => new Promise<boolean>(resolve => {
         replies.push(() => {
@@ -214,8 +224,9 @@ describe('Asuka theme controller', () => {
     const beforeAcknowledgements = views.length
     const presentationCount = presentation.apply.mock.calls.length
     const wallpaperCount = wallpaper.apply.mock.calls.length
-    for (const reply of replies) {
-      reply()
+    for (let index = 0; index < 5; index += 1) {
+      expect(replies).toHaveLength(index + 1)
+      replies[index]()
       await Promise.resolve()
       expect(views.at(-1)?.settings.wallpaperPeriod).toBe(first)
     }
@@ -227,6 +238,124 @@ describe('Asuka theme controller', () => {
     value = { ...value, wallpaperPeriod: second }
     watchers.forEach(listener => listener())
     expect(views.at(-1)?.settings.wallpaperPeriod).toBe(second)
+    controller.dispose()
+  })
+
+  it('keeps Auto and the shared selection in sync while a ready form is read-only and wallpaper is off', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 11, 2, 16, 59, 59))
+    const set = vi.fn()
+    const mutate = vi.fn()
+    const value: AsukaThemeSettings = { ...DEFAULT_ASUKA_SETTINGS, mode: 'after-class', wallpaperEnabled: false }
+    const scope = {
+      getSnapshot: () => ({ status: 'ready' as const, value, writable: false, revision: 3 }),
+      subscribe: () => () => undefined,
+      set, mutate,
+    }
+    const syncView = vi.fn<(next: AsukaSettingsViewState) => void>()
+    const controller = createAsukaThemeController({ settings: scope as never, syncView })
+
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'ready', writable: false, scene: 'noon' }))
+    vi.advanceTimersByTime(1000)
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({ settings: value, scene: 'night' }))
+    expect(presentation.apply).toHaveBeenLastCalledWith('tokyo3-night', 'night', false)
+    expect(wallpaper.apply).toHaveBeenLastCalledWith(value, 'night')
+
+    controller.setMode('off')
+    controller.setScene('morning')
+    controller.setWallpaperEnabled(true)
+    controller.setWallpaperPeriod('morning')
+    controller.previewOpacity(0.5)
+    controller.setOpacity(0.5)
+    controller.setBlur(8)
+    controller.setDecorativeDetails(false)
+    controller.setReduceMotion(true)
+    controller.reset()
+    expect(set).not.toHaveBeenCalled()
+    expect(mutate).not.toHaveBeenCalled()
+    expect(wallpaper.updateAppearance).not.toHaveBeenCalled()
+    controller.dispose()
+  })
+
+  it('rolls a failed range commit back without erasing a newer draft or the other preview', async () => {
+    const value: AsukaThemeSettings = { ...DEFAULT_ASUKA_SETTINGS, mode: 'after-class', wallpaperPeriod: 'morning' }
+    const set = vi.fn()
+    let refuse!: (accepted: boolean) => void
+    set.mockImplementationOnce(() => new Promise<boolean>(resolve => { refuse = resolve }))
+    set.mockRejectedValueOnce(new Error('transport disconnected'))
+    const scope = {
+      getSnapshot: () => ({ status: 'ready' as const, value, writable: true, revision: 1 }),
+      subscribe: () => () => undefined,
+      set,
+    }
+    const syncView = vi.fn<(next: AsukaSettingsViewState) => void>()
+    const controller = createAsukaThemeController({ settings: scope as never, syncView })
+    controller.previewOpacity(0.78)
+    controller.setOpacity(0.78)
+    controller.previewBlur(7)
+    controller.previewOpacity(0.84)
+    refuse(false)
+    await Promise.resolve()
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({ settings: value, writeFailed: true }))
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(0.84, 7, 'morning')
+
+    controller.previewOpacity(undefined)
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(value.wallpaperOpacity, 7, 'morning')
+    controller.setBlur(7)
+    await Promise.resolve()
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(value.wallpaperOpacity, value.wallpaperBlurPx, 'morning')
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({ settings: value, writeFailed: true }))
+    controller.dispose()
+  })
+
+  it('retains a confirmed opacity and unrelated Host changes when a queued blur rejects', async () => {
+    let value: AsukaThemeSettings = { ...DEFAULT_ASUKA_SETTINGS, mode: 'after-class', wallpaperPeriod: 'morning' }
+    let notify = () => {}
+    let generation = 0
+    const ackOpacity = Promise.withResolvers<void>()
+    const rejectBlur = Promise.withResolvers<boolean>()
+    const set = vi.fn((field: string, next: number) => {
+      const id = ++generation
+      if (field === 'wallpaperBlurPx') return rejectBlur.promise
+      return ackOpacity.promise.then(() => {
+        // Like ConfigForm, an accepted write publishes only if another
+        // write hasn't been submitted yet. Transport failure doesn't publish.
+        if (id === generation) {
+          value = { ...value, wallpaperOpacity: next }
+          notify()
+        }
+        return true
+      })
+    })
+    const scope = {
+      getSnapshot: () => ({ status: 'ready' as const, value, writable: true, revision: 1 }),
+      subscribe: (listener: () => void) => { notify = listener; return () => {} },
+      set,
+    }
+    const syncView = vi.fn<(next: AsukaSettingsViewState) => void>()
+    const controller = createAsukaThemeController({ settings: scope as never, syncView })
+    controller.setOpacity(0.78)
+    controller.setBlur(7)
+    expect(set.mock.calls).toEqual([['wallpaperOpacity', 0.78]])
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(0.78, 7, 'morning')
+
+    ackOpacity.resolve()
+    await ackOpacity.promise
+    await Promise.resolve()
+    expect(set.mock.calls).toEqual([['wallpaperOpacity', 0.78], ['wallpaperBlurPx', 7]])
+    value = { ...value, decorativeDetails: false }
+    notify()
+    rejectBlur.reject(new Error('transport disconnected'))
+    await Promise.resolve()
+    expect(syncView).toHaveBeenLastCalledWith(expect.objectContaining({
+      settings: expect.objectContaining({ wallpaperOpacity: 0.78, wallpaperBlurPx: 0, decorativeDetails: false }),
+      writeFailed: true,
+    }))
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(0.78, 0, 'morning')
+
+    value = { ...value, wallpaperOpacity: 0.44 }
+    notify()
+    expect(wallpaper.updateAppearance).toHaveBeenLastCalledWith(0.44, 0, 'morning')
     controller.dispose()
   })
 })

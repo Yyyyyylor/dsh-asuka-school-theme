@@ -33,15 +33,22 @@ describe('Asuka settings invariants', () => {
     expect(clampBlur(-2)).toBe(0)
     expect(clampBlur(7.6)).toBe(8)
     expect(clampBlur(25)).toBe(20)
-    expect(wallpaperOpacityForPeriod(0.2, 'morning')).toBe(0.2)
-    expect(wallpaperOpacityForPeriod(0.2, 'noon')).toBe(0.2)
-    expect(wallpaperOpacityForPeriod(0.2, 'night')).toBe(0.2)
-    expect(wallpaperOpacityForPeriod(1, 'morning')).toBe(1)
-    expect(wallpaperOpacityForPeriod(1, 'noon')).toBe(1)
-    expect(wallpaperOpacityForPeriod(1, 'night')).toBe(1)
-    expect(wallpaperLayerProfileForPeriod('morning').filter).toContain('sepia')
-    expect(wallpaperLayerProfileForPeriod('noon').filter).toContain('brightness')
-    expect(wallpaperLayerProfileForPeriod('night').maskStart).toContain('23, 28, 36')
+    const rgbaPattern = /^rgba\(\d{1,3},\s*\d{1,3},\s*\d{1,3},\s*(?:0(?:\.\d+)?|1(?:\.0+)?)\)$/
+    const filterPattern = /^(?:(?:saturate|sepia|brightness|contrast|hue-rotate|blur|opacity)\([^)]+\)\s*)+$/
+    for (const period of ['morning', 'noon', 'night'] as const) {
+      expect(wallpaperOpacityForPeriod(-0.5, period)).toBe(0)
+      expect(wallpaperOpacityForPeriod(0.2, period)).toBe(0.2)
+      expect(wallpaperOpacityForPeriod(1, period)).toBe(1)
+      expect(wallpaperOpacityForPeriod(1.5, period)).toBe(1)
+      const profile = wallpaperLayerProfileForPeriod(period)
+      expect(profile.maskStart).toMatch(rgbaPattern)
+      expect(profile.maskMiddle).toMatch(rgbaPattern)
+      expect(profile.maskEnd).toMatch(rgbaPattern)
+      expect(profile.filter).toMatch(filterPattern)
+    }
+    const profiles = (['morning', 'noon', 'night'] as const).map(wallpaperLayerProfileForPeriod)
+    expect(new Set(profiles.map(profile => profile.maskStart)).size).toBe(3)
+    expect(new Set(profiles.map(profile => profile.filter)).size).toBe(3)
   })
 
   it('accepts no unknown theme mode', () => {

@@ -89,13 +89,6 @@ body[data-asuka-school-theme][data-asuka-school-details='false'] [data-asuka-liq
 body[data-asuka-school-theme][data-asuka-school-details='false'] [data-trigger-menu][data-asuka-liquid-glass='true'] > [aria-hidden='true']:first-child::after,
 body[data-asuka-school-theme][data-asuka-school-details='false'][data-asuka-liquid-engine='true'] [data-menu-material='translucent']:not([data-trigger-menu])::after,
 body[data-asuka-school-theme][data-asuka-school-details='false'][data-asuka-liquid-engine='true'] [data-trigger-menu][data-menu-material='translucent'] > [aria-hidden='true']:first-child::after { opacity: 0.38; }
-body[data-asuka-school-reduce-motion='true'] [data-asuka-liquid-glass='true']:not([data-trigger-menu])::after,
-body[data-asuka-school-reduce-motion='true'] [data-trigger-menu][data-asuka-liquid-glass='true'] > [aria-hidden='true']:first-child::after,
-body[data-asuka-school-reduce-motion='true'][data-asuka-liquid-engine='true'] [data-menu-material='translucent']:not([data-trigger-menu])::after,
-body[data-asuka-school-reduce-motion='true'][data-asuka-liquid-engine='true'] [data-trigger-menu][data-menu-material='translucent'] > [aria-hidden='true']:first-child::after {
-  --asuka-liquid-light-strength: 0;
-  transition: none;
-}
 @media (prefers-reduced-motion: reduce) {
   body[data-asuka-school-theme] [data-asuka-liquid-glass='true']:not([data-trigger-menu])::after,
   body[data-asuka-school-theme] [data-trigger-menu][data-asuka-liquid-glass='true'] > [aria-hidden='true']:first-child::after,
@@ -104,5 +97,15 @@ body[data-asuka-school-reduce-motion='true'][data-asuka-liquid-engine='true'] [d
     --asuka-liquid-light-strength: 0;
     transition: none;
   }
+}
+`
+
+export const ASUKA_LIQUID_REDUCED_MOTION_STYLES = String.raw`
+body[data-asuka-school-reduce-motion='true'] [data-asuka-liquid-glass='true']:not([data-trigger-menu])::after,
+body[data-asuka-school-reduce-motion='true'] [data-trigger-menu][data-asuka-liquid-glass='true'] > [aria-hidden='true']:first-child::after,
+body[data-asuka-school-reduce-motion='true'][data-asuka-liquid-engine='true'] [data-menu-material='translucent']:not([data-trigger-menu])::after,
+body[data-asuka-school-reduce-motion='true'][data-asuka-liquid-engine='true'] [data-trigger-menu][data-menu-material='translucent'] > [aria-hidden='true']:first-child::after {
+  --asuka-liquid-light-strength: 0;
+  transition: none;
 }
 `

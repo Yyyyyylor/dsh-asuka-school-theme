@@ -1,8 +1,125 @@
 # Compatibility
 
-Plugin `3.3.1` targets DSH `0.2.2-rc.5` with Cordis `4.1.0` and
-Schemastery `3.19.0`. The DSH CLI requires Node.js `>=24.9.0`. The workspace uses
-pnpm `11.19.0`. The published plugin `3.3.0` targets DSH `0.2.1-rc.2`.
+The current unreleased source targets DSH `0.2.3-alpha.3` with Cordis
+`4.2.0-alpha.2` and Schemastery `3.20.0-alpha.2`. The DSH `0.2.3-alpha.3` CLI
+requires Node.js `^24.22.3 || >=26.13.1` and the Web frontend runs React `19.3.1`.
+The workspace uses pnpm `11.19.0`. Published plugin `3.3.1` targets DSH
+`0.2.2-rc.5` (Cordis `4.1.0`, Schemastery `3.19.0`), and published plugin
+`3.3.0` targets DSH `0.2.1-rc.2`.
+
+## 0.2.3-alpha.3 repair verification (2026-12-02, unreleased)
+
+- **Automated**: `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm test`
+  (16 files / 101 tests after follow-up), `pnpm check`, `pnpm pack:check` and
+  `git diff --check` passed. The component-test runtime and renderer use
+  React `19.3.1`, matching DSH Web. Both the workspace and renderer types
+  resolve to `@types/react@19.3.3`. The existing `react-test-renderer` is
+  deprecated; these component tests do not replace browser tests. Host tests cover
+  exact route registration and disposal, HEAD without streaming, disconnect
+  and injected mid-read failure. Client tests cover refusal/transport errors,
+  read-only forms, shared scene selection, preserving an acknowledged range
+  edit after a later failure, and retrying the same preset after an image
+  failure without reviving stale image callbacks. These are not browser
+  measurements.
+- **Repository dependency audit**: The current pre-fix full audit reported
+  15 advisories (4 high, 8 moderate, 3 low), including a `ws` advisory; prod
+  reported none. With the patched resolutions, both unfiltered `pnpm audit`
+  and `pnpm audit --prod` reported no known advisories. The plugin's production
+  graph contains three packages; patching the separate repository test graph
+  does not override dependencies in outside installations of DSH.
+- **Isolated Host smoke**: The packed local build installed in a new Ubuntu
+  `DSH_HOME` using DSH `0.2.3-alpha.3` on Node `24.22.3`. The Web profile
+  started on loopback. All three wallpaper paths returned anonymous 200 for
+  HEAD/GET (WebP MIME, exact length, immutable cache, `nosniff`), POST returned
+  405, and an unknown wallpaper path returned 404.
+- **Real browser**: Ubuntu 24.04 Headless Chrome `158.0.8127.36` rendered the
+  installed DSH Web profile. Checked morning/noon/night, rapid A→B→A,
+  both Settings entries, keyboard range updates, reset/Off, both reduced-motion
+  preferences (system via media emulation), and a 735px viewport without
+  document-level horizontal overflow. A browser clock fixture advanced through
+  17:00 with the wallpaper disabled; both entries selected Night and the dark
+  palette took effect. Test-only ConfigForm responses simulated read-only,
+  `false` and transport rejection; sliders and inline wallpaper CSS reverted
+  to accepted values, including after closing Settings with a write pending.
+  The follow-up also delayed a real opacity write until a blur edit was queued,
+  then allowed the Host to acknowledge `78%` and injected a blur transport
+  rejection below ConfigForm. Only blur rolled back; the opacity slider and
+  inline CSS kept `78%`. Two browser-injected noon wallpaper request failures
+  retained the morning layer; re-clicking the already-selected Noon button,
+  without switching away, recovered it once requests were restored. Screenshots
+  were inspected, with no JS console errors or uncaught page exceptions.
+- **Not rerun**: Hardware WebGPU/windowed frame times, right-dock profiling,
+  code-block sticky scrolling, session-title IME, live model streaming, WSL2
+  and other plugins are outside this repair's browser coverage. The clock,
+  write failures and image failures were injected checks, not a natural time
+  wait or failures observed in a production profile.
+
+### Earlier adaptation and performance checks (2026-12-01)
+
+The following records describe the earlier adaptation checkout, not coverage
+of the December 2 repair. Test totals and the current verification scope are
+listed above separately.
+
+- Inspected isolated installs of `@deepseek-ai/dsh@0.2.3-alpha.3` and its nested
+  packages (`Cordis 4.2.0-alpha.2`, `Schemastery 3.20.0-alpha.2`, React `19.3.1`
+  Web frontend). Volatile `Config`, `settings.configure({ auto: false })`,
+  `configForms.get/mutate/set/unset`, the three additive slots
+  (`settings.general.item`, `settings.section`, `conversation.session.header.actions`),
+  session rename, lazy-CJS `__ModuleLoader__.load`, and the three static seed
+  imports (`react`, `react/jsx-runtime`, `@deepseek-ai/dsh-client-store`) remain
+  compatible.
+- `dsh-host-webserver@0.2.3-alpha.3` changed route `auth` to default to
+  `'required'`. The three fixed allowlist read-only WebP wallpaper routes now
+  explicitly pass `auth: 'anonymous'`, matching upstream static asset routes.
+- Adapted client CSS to `0.2.3-alpha.3` UI changes:
+  - General Settings now renders grouped `.card` containers with shared
+    `0.5px` row dividers; `.asuka-quick-row` removes its `border-top` and stacks
+    copy above the scene buttons so text no longer wraps into a narrow column.
+  - `SidebarRight` now binds panel width and slide distance through
+    `@property --dsh-sidebar-right-panel-width`; narrow rightbar push/fullscreen
+    overrides set `--dsh-sidebar-right-panel-width` alongside `width`.
+  - Left-sidebar width transitions moved to `[data-sidebar-animating]`, which is
+    now included in the plugin's reduced-motion override sheet.
+  - Settings still unmounts synchronously on close with no exit lifecycle;
+    `useDocumentPortal()` wraps it in `<div data-document-portal style="display: contents">`,
+    which existing descendant selectors continue to match.
+- Animation performance improvements without altering visual appearance:
+  - Gated all plugin `data-asuka-school-reduce-motion='true'` CSS rules into a
+    dedicated `<style id="dsh-asuka-school-theme-reduced-motion-styles">` sheet
+    disabled during normal motion and toggled synchronously with the preference.
+  - Added a bounded LRU cache (24 entries) and concurrent in-flight deduplication
+    for decoded lens maps while keeping per-surface `<filter>` elements separate.
+  - Optimized CPU `createLensMap()` to fill the neutral interior once and compute
+    only the rim band (verified byte-for-byte identical across 14 geometries).
+  - Removed duplicate width reads in `rightbar-layout.ts` and avoided parent/pane
+    reads in `dock-motion.ts` when unaffected.
+- **Automated suite**: Build and tests (including real
+  `dsh-host-webserver@0.2.3-alpha.3` anonymous route checks, lazy-CJS
+  materialization against `dsh-client-store@0.2.3-alpha.3`, byte-for-byte lens
+  identity, map cache reuse/deduplication, and reduced-motion sheet gating),
+  `pnpm check` and `pnpm pack:check` passed.
+- **Isolated Host smoke test**: A fresh Linux `DSH_HOME` installed the local
+  tarball through `dsh@0.2.3-alpha.3` (`plugin --profile web add`) on Node
+  `v24.22.3` and served DSH Web on loopback. All three allowlisted WebP routes
+  returned HTTP 200 for anonymous `HEAD`/`GET` (with `image/webp`,
+  `public, max-age=31536000, immutable`, `nosniff`) and HTTP 405 for `POST`.
+- **Ubuntu Headless Chrome 158 visual & performance check**: Verified zero
+  console errors, zero React 19 warnings and zero page exceptions; verified
+  General Preferences card layout (light & dark), Theme-Asuka section, morning/
+  noon/night at 100% wallpaper opacity, desktop rightbar open, narrow 735px
+  push/fullscreen/exit round-trip (`docWidth === 735`), reduced-motion sheet
+  `.disabled` toggling (`true` → `false` → `true`), and full Theme-Off cleanup
+  (`0` liquid filters/markers). In Chrome `SelectorStats` across 4 rightbar
+  open/close toggles at 1440×900, inactive `data-asuka-school-reduce-motion='true'`
+  rules recorded `0` match attempts; non-profiler trace average
+  `UpdateLayoutTree` per toggle measured ~58ms (SwiftShader software rendering,
+  CPU+SVG path), and settled open/close states reused cached lens maps.
+- **Verification boundaries**: Local browser checks ran in Ubuntu Headless
+  Chrome 158 (SwiftShader software compositor, CPU+SVG refraction). Hardware
+  WebGPU foreground frame times (where live SVG backdrop refraction on the right
+  pane remains the dominant per-frame cost), streamed model responses,
+  code-block sticky scrolling, session-title IME editing and OS
+  `prefers-reduced-motion` emulation were not re-measured in this run.
 
 ## 0.2.2-rc.5 compatibility and performance (2026-11-20, included in 3.3.1)
 

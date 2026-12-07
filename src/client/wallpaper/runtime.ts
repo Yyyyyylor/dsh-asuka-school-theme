@@ -1,5 +1,6 @@
 import type { AsukaThemeSettings, WallpaperPeriod } from '../../shared/settings.js'
 import { wallpaperAssetUrl, wallpaperLayerProfileForPeriod, wallpaperOpacityForPeriod } from '../../shared/wallpapers.js'
+import { syncAsukaReducedMotionStyles } from '../styles.js'
 
 const ATTRIBUTE_ENABLED = 'data-asuka-school-wallpaper'
 const ATTRIBUTE_MODE = 'data-asuka-school-mode'
@@ -39,6 +40,7 @@ export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPe
   body.setAttribute(ATTRIBUTE_MODE, settings.mode)
   body.setAttribute(ATTRIBUTE_DETAILS, settings.decorativeDetails ? 'true' : 'false')
   body.setAttribute(ATTRIBUTE_REDUCED_MOTION, settings.reduceMotion ? 'true' : 'false')
+  syncAsukaReducedMotionStyles(settings.reduceMotion)
   body.setAttribute(ATTRIBUTE_SCENE, period)
   const root = document.getElementById(WALLPAPER_ROOT_ID) as HTMLElement | null
   if (!enabled) {
@@ -82,8 +84,9 @@ export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPe
   cancelScheduledFrames()
   cancelPreload()
   const url = wallpaperAssetUrl(period)
-  void ensurePeriodReady(period, url).then((ready) => {
-    if (token !== requestToken || pendingPeriod !== period) return
+  const isCurrent = () => token === requestToken && pendingPeriod === period
+  void ensurePeriodReady(period, url, isCurrent).then((ready) => {
+    if (!isCurrent()) return
     if (!ready) {
       pendingPeriod = undefined
       return
@@ -146,6 +149,7 @@ export function clearWallpaper(): void {
   body.removeAttribute(ATTRIBUTE_MODE)
   body.removeAttribute(ATTRIBUTE_DETAILS)
   body.removeAttribute(ATTRIBUTE_REDUCED_MOTION)
+  syncAsukaReducedMotionStyles(false)
   body.removeAttribute(ATTRIBUTE_SCENE)
   document.getElementById(WALLPAPER_ROOT_ID)?.remove()
   activeLayerIndex = 0
@@ -182,19 +186,20 @@ function loadAndDecodeImage(url: string): Promise<boolean> {
   return ready
 }
 
-function ensurePeriodReady(period: WallpaperPeriod, url: string): Promise<boolean> {
-  if (preloaded?.period !== period) return loadForScene(url)
+function ensurePeriodReady(period: WallpaperPeriod, url: string, isCurrent: () => boolean): Promise<boolean> {
+  if (preloaded?.period !== period) return loadForScene(url, isCurrent)
   const candidate = preloaded
-  return candidate.ready.then(ready => ready ? true : loadForScene(url)).finally(() => {
-    if (preloaded === candidate) preloaded = undefined
+  return candidate.ready.then(ready => ready ? true : loadForScene(url, isCurrent)).finally(() => {
+    if (isCurrent() && preloaded === candidate) preloaded = undefined
   })
 }
 
-async function loadForScene(url: string): Promise<boolean> {
+async function loadForScene(url: string, isCurrent: () => boolean): Promise<boolean> {
+  if (!isCurrent()) return false
   // Retry a failed network preload/load once. Keep the last successfully
   // decoded layer when both attempts fail; a later request can retry safely.
   if (await loadAndDecodeImage(url)) return true
-  return loadAndDecodeImage(url)
+  return isCurrent() && loadAndDecodeImage(url)
 }
 
 function scheduleNextPreload(period: WallpaperPeriod): void {

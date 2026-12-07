@@ -5,6 +5,36 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Adapted to DSH `0.2.3-alpha.3`, Cordis `4.2.0-alpha.2` and Schemastery `3.20.0-alpha.2` (DSH CLI requires Node.js `^24.22.3 || >=26.13.1`; Web frontend runs React `19.3.1`).
+- Explicitly marked the three fixed allowlist read-only WebP wallpaper routes as `auth: 'anonymous'` for `dsh-host-webserver@0.2.3-alpha.3`'s default-required route authorization policy.
+- Aligned `@deepseek-ai/dsh-client-ui-slots` type imports and locale augmentation with the upstream `/client` subpath.
+- Adjusted `.asuka-quick-row` layout for `0.2.3-alpha.3`'s grouped General Settings card (removed redundant `border-top` and stacked copy above the scene buttons to prevent narrow-column wrapping).
+- Synchronized narrow right-sidebar push/fullscreen overrides with `SidebarRight`'s `--dsh-sidebar-right-panel-width` custom property, and added `[data-slot='sidebar'] [data-sidebar-animating]` to the plugin's reduced-motion suppression rules.
+- Aligned the component-test React runtime and renderer with the Web host's `19.3.1`, and aligned the renderer's React type dependency with the workspace's React 19 types.
+
+### Fixed
+
+- Honor read-only ConfigForms, report refused or failed writes in both settings views, and reconcile the affected controls and wallpaper previews without overwriting newer edits.
+- Submit queued writes one at a time so a later transport failure cannot roll back an earlier Host-confirmed setting.
+- Keep automatic palettes and both scene selectors on the same clock even with wallpaper disabled. Opening the other settings view no longer overwrites an in-flight scene.
+- Use one file handle per wallpaper response and close it on HEAD, failure, and disconnect; canceled wallpaper requests cannot start a late image retry.
+- Retry failed wallpaper loads when the user clicks the already-selected scene, without restarting an in-progress load.
+
+### Security
+
+- Updated the local development/test graph to patched Vitest/mocker `4.1.12`, Vite `8.2.4`, `source-map-js` `1.2.2`, `compression` `1.8.2`, `fast-uri` `3.1.9`, and `ws` `8.23.0`. This does not override dependencies in consumers' DSH installations.
+
+### Performance
+
+- Moved plugin-level `data-asuka-school-reduce-motion='true'` CSS rules into a dedicated `<style>` element disabled during normal motion and toggled synchronously with the preference, eliminating inactive reduced-motion selector matching during right-sidebar transitions while keeping OS `prefers-reduced-motion` and exact cascade order intact.
+- Added a bounded LRU cache (24 entries) and in-flight deduplication for decoded optical lens maps in `src/client/liquid-glass.ts` (preserving independent per-surface `<filter>` nodes and clearing cached maps on theme off, GPU reset or disposal), avoiding redundant PNG renders and decodes on repeated A→B→A header/composer resizes.
+- Optimized CPU `createLensMap()` by pre-filling the neutral center and evaluating only the outer rim band, producing byte-for-byte identical output.
+- Reduced redundant layout reads in `src/client/rightbar-layout.ts` (one width read per frame per sync) and `src/client/dock-motion.ts` (read parent width only when the parent resizes; sample panes only in split mode).
+
 ## [3.3.1] - 2026-11-22
 
 ### Distribution

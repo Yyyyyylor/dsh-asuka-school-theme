@@ -16,12 +16,12 @@ time of day.
 
 ## Compatibility
 
-- DSH: `0.2.3-alpha.3` on the current source branch (unreleased); `0.2.2-rc.5` for published `3.3.1`; `0.2.1-rc.2` for published `3.3.0`
-- Cordis: `4.2.0-alpha.2` on the current source branch (`4.1.0` for `3.3.1`)
-- Node.js: `^24.22.3 || >=26.13.1` to run the DSH `0.2.3-alpha.3` CLI (`>=24.9.0` for `0.2.2-rc.5`)
+- DSH: `0.2.3-alpha.4` on the current source branch (unreleased); `0.2.2-rc.5` for published `3.3.1`; `0.2.1-rc.2` for published `3.3.0`
+- Cordis: `4.2.0-alpha.3` on the current source branch (`4.1.0` for `3.3.1`)
+- Node.js: `^24.22.3 || >=26.13.1` to run the DSH `0.2.3-alpha.4` CLI (`>=24.9.0` for `0.2.2-rc.5`)
 - Target: Ubuntu / WSL2 Ubuntu with DSH Web and Linux Chrome
 
-The unreleased `0.2.3-alpha.3` work was checked using an isolated Ubuntu DSH Web
+The unreleased `0.2.3-alpha.4` work was checked using an isolated Ubuntu DSH Web
 profile and Headless Chrome 158. The published `3.3.1` runtime was checked
 separately on Windows. See [COMPATIBILITY.md](docs/COMPATIBILITY.md) for the
 coverage and limits of each run.
@@ -107,7 +107,7 @@ See [the implementation and verification limits](docs/LIQUID-GLASS.md).
   both settings views and the palette follow the clock even with wallpaper
   disabled. When enabled, the wallpaper crossfades at each boundary.
   Click the selected scene again to retry its wallpaper if the image did not load.
-- In the unreleased DSH `0.2.3-alpha.3` build, both settings views disable
+- In the unreleased DSH `0.2.3-alpha.4` build, both settings views disable
   editing when DSH marks the form read-only. If saving fails, they report the
   failure and restore the affected values and wallpaper previews from DSH.
 - New-session and active-conversation composer cards share the same lighter,
@@ -166,7 +166,7 @@ The Host reads only the three package-owned images and serves fixed GET/HEAD
 routes on the existing DSH Web server. The browser uses same-origin DSH
 transport for images, settings and explicit session-title edits. No third-party
 service, data upload, telemetry, credentials or subprocess is used. The runtime
-dependency is pinned Schemastery `3.20.0-alpha.2`; DSH/Cordis are host-provided optional
+dependency is pinned Schemastery `3.20.0-alpha.3`; DSH/Cordis are host-provided optional
 peers, not additional runtime installations. There are no installation lifecycle
 scripts. See [Store review](STORE-REVIEW.md) for dependency, permission and
 failure boundaries. Independent supply-chain review and Store automatic

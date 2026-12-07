@@ -31,7 +31,7 @@ function readAsset(url: string): Promise<{ status: number | undefined, type: str
   })
 }
 
-describe('DSH 0.2.3-alpha.3 contracts', () => {
+describe('DSH 0.2.3-alpha.4 contracts', () => {
   it('exports a fully live Config with defaults and validates the actual Cordis schema contract', () => {
     expect(typeof SettingsForms.prototype.configure).toBe('function')
     expect(plugin.Config.meta.volatile).toBe(true)
@@ -65,15 +65,16 @@ describe('DSH 0.2.3-alpha.3 contracts', () => {
     }
   })
 
-  it('materializes the built lazy-CJS bundle using the platform seed exports', async () => {
-    // These imports are present in the installed 0.2.3-alpha.3 Web frontend's staticModules seed.
-    const seeds: Record<string, unknown> = { react: React, 'react/jsx-runtime': jsxRuntime, '@deepseek-ai/dsh-client-store': clientStore }
+  it('materializes the built lazy-CJS bundle using host-provided modules', async () => {
+    // Alpha.4 seeds dsh-client-store in the Web frontend; the immediate
+    // dsh-client-ui-react entry supplies both React imports via `provides`.
+    const hostModules: Record<string, unknown> = { react: React, 'react/jsx-runtime': jsxRuntime, '@deepseek-ai/dsh-client-store': clientStore }
     let loaded: { id: string, factory: (require: (id: string) => unknown) => { apply: unknown } } | undefined
     runInNewContext(await readFile('lib/client.js', 'utf8'), { window: { __ModuleLoader__: { load: (entry: typeof loaded) => { loaded = entry } } } })
     expect(loaded?.id).toBe('dsh-asuka-school-theme')
     const client = loaded!.factory(id => {
-      if (!(id in seeds)) throw new Error(`Unexpected platform import: ${id}`)
-      return seeds[id]
+      if (!(id in hostModules)) throw new Error(`Unexpected platform import: ${id}`)
+      return hostModules[id]
     })
     expect(client.apply).toBeTypeOf('function')
   })

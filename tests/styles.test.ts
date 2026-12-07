@@ -201,6 +201,14 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain(":has([data-sidebar-right-panel='fullscreen'][data-sidebar-right-open]:not([hidden], [hidden] *)) {\n    grid-template-columns: 0px")
   })
 
+  it('suppresses native session panel motion without dropping its animationend', () => {
+    expect(ASUKA_REDUCED_MOTION_STYLES).toMatch(
+      /:is\(\[data-conversation-scroll\], \[data-chat-aside\]\):has\(\[data-session-panel-moving\]\) \{\s*transition: none !important;/,
+    )
+    expect(ASUKA_REDUCED_MOTION_STYLES).toMatch(/\[data-session-panel-motion\] \{\s*animation-duration: 0s;/)
+    expect(ASUKA_STYLES).not.toContain('[data-session-panel-moving]')
+  })
+
   it('matches normal-motion specificity for OS prefers-reduced-motion overrides', () => {
     const baseReduced = ASUKA_STYLES.slice(ASUKA_STYLES.indexOf('@media (prefers-reduced-motion: reduce) {'), ASUKA_STYLES.indexOf('body[data-asuka-school-theme] {\n  --asuka-glass-surface-soft:'))
     expect(baseReduced).toContain("body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']),")

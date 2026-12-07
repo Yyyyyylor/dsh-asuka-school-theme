@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Adapted to DSH `0.2.3-alpha.3`, Cordis `4.2.0-alpha.2` and Schemastery `3.20.0-alpha.2` (DSH CLI requires Node.js `^24.22.3 || >=26.13.1`; Web frontend runs React `19.3.1`).
+- Adapted to DSH `0.2.3-alpha.4`, Cordis `4.2.0-alpha.3` and Schemastery `3.20.0-alpha.3` (DSH CLI requires Node.js `^24.22.3 || >=26.13.1`). React `19.3.1` remains external and is now supplied by DSH Web's immediate React provider.
 - Explicitly marked the three fixed allowlist read-only WebP wallpaper routes as `auth: 'anonymous'` for `dsh-host-webserver@0.2.3-alpha.3`'s default-required route authorization policy.
 - Aligned `@deepseek-ai/dsh-client-ui-slots` type imports and locale augmentation with the upstream `/client` subpath.
 - Adjusted `.asuka-quick-row` layout for `0.2.3-alpha.3`'s grouped General Settings card (removed redundant `border-top` and stacked copy above the scene buttons to prevent narrow-column wrapping).
@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Honor plugin reduced motion for the Session panel and its chat layout transitions while preserving the panel's native exit cleanup.
 - Honor read-only ConfigForms, report refused or failed writes in both settings views, and reconcile the affected controls and wallpaper previews without overwriting newer edits.
 - Submit queued writes one at a time so a later transport failure cannot roll back an earlier Host-confirmed setting.
 - Keep automatic palettes and both scene selectors on the same clock even with wallpaper disabled. Opening the other settings view no longer overwrites an in-flight scene.

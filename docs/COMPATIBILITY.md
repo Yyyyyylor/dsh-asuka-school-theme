@@ -1,11 +1,63 @@
 # Compatibility
 
-The current unreleased source targets DSH `0.2.3-alpha.3` with Cordis
-`4.2.0-alpha.2` and Schemastery `3.20.0-alpha.2`. The DSH `0.2.3-alpha.3` CLI
+The current unreleased source targets DSH `0.2.3-alpha.4` with Cordis
+`4.2.0-alpha.3` and Schemastery `3.20.0-alpha.3`. The DSH `0.2.3-alpha.4` CLI
 requires Node.js `^24.22.3 || >=26.13.1` and the Web frontend runs React `19.3.1`.
 The workspace uses pnpm `11.19.0`. Published plugin `3.3.1` targets DSH
 `0.2.2-rc.5` (Cordis `4.1.0`, Schemastery `3.19.0`), and published plugin
 `3.3.0` targets DSH `0.2.1-rc.2`.
+
+## 0.2.3-alpha.4 adaptation (2026-12-08, unreleased)
+
+- The eight Client injections, three additive slots, ConfigForms, locale,
+  session rename and Host route registration keep the same contracts.
+  The Web frontend seeds Cordis, Zod and `dsh-client-store`; the immediate
+  `dsh-client-ui-react` entry supplies React, JSX runtime, ReactDOM,
+  ReactDOM client and TanStack Virtual via its lazy-CJS `provides` field.
+  The plugin still uses the host's React and JSX modules as externals.
+- The rightbar keeps the 768px breakpoint, panel width variables and DOM
+  anchors. Its open drawer now uses `transform: none`. DockKit now drives
+  tab-strip edge fades with scroll-linked CSS; the plugin's pane selectors
+  do not use the removed `data-dockkit-strip-scroll` attribute. Theme
+  tokens and General Settings card/divider CSS are unchanged, and the
+  Settings dialog still unmounts immediately when closed.
+- Conversation adds `data-conversation-variant`. When the Session panel's
+  probe carries `data-session-panel-moving`, the Conversation scrollport
+  animates its end padding and the chat aside animates its end margin.
+  The plugin reduced-motion sheet disables both transitions and runs the
+  panel animation at zero duration so its native `animationend` still
+  clears the probe marker and removes an exiting panel.
+- **Automated**: `pnpm install`, `pnpm install --frozen-lockfile`, `pnpm build`,
+  `pnpm test` (16 files / 102 tests), `pnpm check`, `pnpm pack:check` and
+  `git diff --check` passed.
+  `pnpm audit` and `pnpm audit --prod` reported no known advisories in
+  the repository graph; these results do not cover the isolated CLI's
+  packages or other DSH installations.
+- **Isolated Host smoke**: Installed the local `3.3.1` tarball into a fresh
+  Ubuntu `DSH_HOME` through DSH `0.2.3-alpha.4` on Node `24.22.3`. All
+  three allowlisted paths returned anonymous HEAD/GET 200 with
+  `image/webp`, `public, max-age=31536000, immutable`, `nosniff` and the
+  correct content lengths; GET bytes matched the source assets. POST
+  returned 405 with `Allow: GET, HEAD`; an unknown wallpaper was 404.
+- **Real browser**: Ubuntu 24.04 Headless Chrome `158.0.8127.36` with a
+  Linux Chrome user agent loaded the installed DSH Web profile with zero
+  console errors, React warnings or uncaught page exceptions. Visually
+  checked the light and dark General Preferences card, Theme-Asuka settings,
+  morning/noon/night at 100% wallpaper opacity, the hero and composer add
+  menu, and the desktop rightbar opening, splitting and returning to one pane.
+  At `735×860`, push → fullscreen → push panel widths were `331 → 735 → 331px`;
+  document scroll width stayed `735px` throughout. In an offline transcript,
+  the highlighted code scrolled `250px` while its language and Copy toolbar
+  stayed in place. Plugin reduced motion switched the style sheet's `disabled`
+  flag `true → false → true`. The Session panel ran its native `160ms` layout
+  transitions with normal motion and used zero-duration animation with the
+  preference on, clearing the motion marker and unmounting on close. Theme Off
+  restored the baseline palette and left zero liquid filters or markers.
+  The Host and Chrome processes were reaped after verification.
+- **Boundaries**: The browser used an offline Session fixture with automatic
+  sign-in onboarding disabled in the isolated profile; no live model streamed.
+  Desktop Files **Open With**, system reduced-motion emulation, session-title
+  IME, foreground hardware GPU performance and WSL2 were outside this run.
 
 ## 0.2.3-alpha.3 repair verification (2026-12-02, unreleased)
 

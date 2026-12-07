@@ -26,7 +26,7 @@ entry-owned profile forms; `settings.configure({ auto: false })` suppresses
 the generated page because this plugin supplies its own section. The unchanged
 entry ID lets DSH migrate the old settings document. Client `configForms.get`
 provides shared, revision-fenced writes; scene selection and reset are atomic.
-On `0.2.3-alpha.3`, a ready ConfigForm can still be read-only. The controller
+On `0.2.3-alpha.4`, a ready ConfigForm can still be read-only. The controller
 checks writability before queueing and sending, handles refusal and transport
 failure, and overlays pending edits on the last accepted Host snapshot. It
 submits one write at a time: DSH only publishes the latest queued ConfigForm

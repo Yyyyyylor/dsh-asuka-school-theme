@@ -5,7 +5,7 @@
 ## 项目基线
 
 - 当前版本：`3.3.1`。
-- 当前源码兼容基线为 DeepSeek Harness `0.2.3-alpha.3`、Cordis `4.2.0-alpha.2`、Schemastery `3.20.0-alpha.2`、pnpm `11.19.0`。运行该 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
+- 当前未发布源码兼容基线为 DeepSeek Harness `0.2.3-alpha.4`、Cordis `4.2.0-alpha.3`、Schemastery `3.20.0-alpha.3`、pnpm `11.19.0`。运行该 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
 - 目标环境为 DSH Web，主要目标平台为 Ubuntu / WSL2 Ubuntu。各版本的实测范围见 COMPATIBILITY。
 - DSH `0.2.2-rc.5` 推荐使用 GitHub Release 的 `3.3.1` 预构建 `.tgz`，也可使用固定 Git tag。npm 的 `3.3.0` 对应 DSH `0.2.1-rc.2`。
 - 开始修改前先阅读 [项目索引](docs/README.md)，再按任务进入对应源码与专项文档。

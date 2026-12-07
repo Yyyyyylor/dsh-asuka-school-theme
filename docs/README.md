@@ -1,6 +1,6 @@
 # 项目索引
 
-本页是 `dsh-asuka-school-theme` 的维护入口。当前开发分支适配 DeepSeek Harness `0.2.3-alpha.3` / Cordis `4.2.0-alpha.2` / Schemastery `3.20.0-alpha.2`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含 WebGPU 光学计算与网页折射效果。已发布版本 `3.3.1` 对应 DSH `0.2.2-rc.5`，`3.3.0` 对应 DSH `0.2.1-rc.2`。
+本页是 `dsh-asuka-school-theme` 的维护入口。当前开发分支适配 DeepSeek Harness `0.2.3-alpha.4` / Cordis `4.2.0-alpha.3` / Schemastery `3.20.0-alpha.3`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含 WebGPU 光学计算与网页折射效果。已发布版本 `3.3.1` 对应 DSH `0.2.2-rc.5`，`3.3.0` 对应 DSH `0.2.1-rc.2`。
 
 ## 从这里开始
 
@@ -51,7 +51,7 @@ Host 入口为 `src/index.ts`，Client 入口为 `src/client/index.ts`。两端�
 
 | 文档 | 用途 | 何时阅读或更新 |
 | --- | --- | --- |
-| [COMPATIBILITY.md](COMPATIBILITY.md) | DSH `0.2.3-alpha.3` / `0.2.2-rc.5` 接口核对、实测记录和历史验证 | DSH/Cordis 升级、注入图或宿主接口变化时 |
+| [COMPATIBILITY.md](COMPATIBILITY.md) | DSH `0.2.3-alpha.4` / `0.2.2-rc.5` 接口核对、实测记录和历史验证 | DSH/Cordis 升级、注入图或宿主接口变化时 |
 | [STORE-REVIEW.md](../STORE-REVIEW.md) | 商店身份、依赖、files/network 能力与失败边界 | manifest、能力、依赖或商店审查变化时 |
 | [#1195 3.3.0 复检材料](reviews/store-1195-20261022/README.md) | 当前运行依赖树、制品完整性和能力说明；等待 Store 独立裁定 | 当前固定源复检时 |
 | [#1195 供应链审核](reviews/store-1195-20261017/SUPPLY-CHAIN-REVIEW.md) / [能力审核](reviews/store-1195-20261017/CAPABILITY-REVIEW.md) | 已发布 3.2.2 固定提交的两项审核证据、实际解析差异和未获商城批准的边界 | 维护者正式审阅登记或后续固定源复核时 |

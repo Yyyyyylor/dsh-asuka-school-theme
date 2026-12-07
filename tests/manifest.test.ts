@@ -48,5 +48,6 @@ describe('DSH Store manifest contract', () => {
       expect(manifest.devDependencies[name]).toBe(dshVersion)
     }
     expect(manifest.dsh.client.inject).not.toContain('@deepseek-ai/dsh-client-store')
+    expect(manifest.dsh.client.inject).not.toContain('@deepseek-ai/dsh-client-ui-react')
   })
 })

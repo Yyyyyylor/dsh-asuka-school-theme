@@ -12,12 +12,12 @@
 
 ## 兼容性
 
-- DSH：当前源码分支（未发布）适配 `0.2.3-alpha.3`；已发布 `3.3.1` 适配 `0.2.2-rc.5`；已发布 `3.3.0` 适配 `0.2.1-rc.2`
-- Cordis：当前源码分支使用 `4.2.0-alpha.2`（`3.3.1` 使用 `4.1.0`）
-- Node.js：运行 DSH `0.2.3-alpha.3` CLI 需 `^24.22.3 || >=26.13.1`（`0.2.2-rc.5` 需 `>=24.9.0`）
+- DSH：当前源码分支（未发布）适配 `0.2.3-alpha.4`；已发布 `3.3.1` 适配 `0.2.2-rc.5`；已发布 `3.3.0` 适配 `0.2.1-rc.2`
+- Cordis：当前源码分支使用 `4.2.0-alpha.3`（`3.3.1` 使用 `4.1.0`）
+- Node.js：运行 DSH `0.2.3-alpha.4` CLI 需 `^24.22.3 || >=26.13.1`（`0.2.2-rc.5` 需 `>=24.9.0`）
 - 目标平台：Ubuntu / WSL2 Ubuntu，使用 DSH Web 和 Linux Chrome
 
-未发布的 `0.2.3-alpha.3` 源码已在隔离的 Ubuntu DSH Web profile 与 Headless Chrome 158 中检查；已发布 `3.3.1` 在 Windows 中单独检查。各轮覆盖范围与边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
+未发布的 `0.2.3-alpha.4` 源码已在隔离的 Ubuntu DSH Web profile 与 Headless Chrome 158 中检查；已发布 `3.3.1` 在 Windows 中单独检查。各轮覆盖范围与边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 
 ## 安装
 
@@ -81,7 +81,7 @@ dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
 
 如果壁纸未能加载，可再次点击已选中的场景重试。
 
-未发布的 DSH `0.2.3-alpha.3` 构建中，DSH 表单为只读时，两个入口均禁用编辑。保存失败时会提示，并按 DSH 当前值恢复受影响的设置和壁纸预览。
+未发布的 DSH `0.2.3-alpha.4` 构建中，DSH 表单为只读时，两个入口均禁用编辑。保存失败时会提示，并按 DSH 当前值恢复受影响的设置和壁纸预览。
 
 新会话页与会话底部输入框使用同一套更轻透的场景化液态玻璃表面，让壁纸保留更多可见细节。会话标题旁的编辑操作可直接修改当前会话名称，无需离开会话页面。
 
@@ -110,7 +110,7 @@ dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
 
 公开壁纸位于 `assets/public/`；相关使用说明见 [assets/LICENSE.md](assets/LICENSE.md) 与 [docs/ASSETS.md](docs/ASSETS.md)。请勿将私有开发素材放入发布包。
 
-Host 只读取包内三张壁纸，通过现有 DSH Web server 提供固定 GET/HEAD 路由。浏览器通过 DSH 同源传输访问图片、设置和用户主动编辑的会话标题；不连接第三方服务、不上传数据、不收集遥测、不读取凭据、不启动子进程。运行依赖锁定为 Schemastery `3.20.0-alpha.2`，DSH/Cordis 由宿主提供为 optional peers，不另装运行组件；没有安装期生命周期脚本。依赖、权限与失败边界见[商店审查说明](STORE-REVIEW.md)。独立供应链审查和商店自动复检仍待完成，声明完整不保证自动获批。
+Host 只读取包内三张壁纸，通过现有 DSH Web server 提供固定 GET/HEAD 路由。浏览器通过 DSH 同源传输访问图片、设置和用户主动编辑的会话标题；不连接第三方服务、不上传数据、不收集遥测、不读取凭据、不启动子进程。运行依赖锁定为 Schemastery `3.20.0-alpha.3`，DSH/Cordis 由宿主提供为 optional peers，不另装运行组件；没有安装期生命周期脚本。依赖、权限与失败边界见[商店审查说明](STORE-REVIEW.md)。独立供应链审查和商店自动复检仍待完成，声明完整不保证自动获批。
 
 ## 开发与验证
 

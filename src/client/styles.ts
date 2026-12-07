@@ -1131,8 +1131,7 @@ body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] [data-menu
     transition: none !important;
   }
 }
-/* The plugin preference also stops native layout motion (the host already
-   honors the OS preference). Restrict this to frame/rail/dock transitions. */
+/* The plugin preference also stops native frame/rail/dock layout motion. */
 body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
   div:has(> [data-rightbar-col]),
   [data-animating]:has(> [data-rightbar-col]) > [data-side],
@@ -1146,6 +1145,14 @@ body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
   [data-sidebar-right-panel] [data-dockkit-empty],
   [data-sidebar-right-panel] [data-dockkit-divider]
 ) { animation: none; transition: none !important; }
+body[data-asuka-school-theme][data-asuka-school-reduce-motion='true']
+:is([data-conversation-scroll], [data-chat-aside]):has([data-session-panel-moving]) {
+  transition: none !important;
+}
+/* The host uses animationend to release the motion marker and unmount on exit. */
+body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] [data-session-panel-motion] {
+  animation-duration: 0s;
+}
 ${ASUKA_LIQUID_REDUCED_MOTION_STYLES}
 `
 

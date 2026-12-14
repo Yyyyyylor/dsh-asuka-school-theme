@@ -1,6 +1,7 @@
 import type { AsukaThemeSettings, WallpaperPeriod } from '../../shared/settings.js'
 import { wallpaperAssetUrl, wallpaperLayerProfileForPeriod, wallpaperOpacityForPeriod } from '../../shared/wallpapers.js'
 import { syncAsukaReducedMotionStyles } from '../styles.js'
+import { publishWallpaperVisualState } from './optics-state.js'
 
 const ATTRIBUTE_ENABLED = 'data-asuka-school-wallpaper'
 const ATTRIBUTE_MODE = 'data-asuka-school-mode'
@@ -27,7 +28,32 @@ let preloadGeneration = 0
 const scheduledFrames = new Set<number>()
 const scheduledFrameFallbacks = new Set<ReturnType<typeof setTimeout>>()
 
+const CROSSFADE_DURATION_MS = 560
 const CROSSFADE_SETTLE_MS = 620
+let currentOpacity = 0.12
+let currentBlurPx = 0
+let currentImage: HTMLImageElement | undefined
+let previousImage: HTMLImageElement | undefined
+let previousPeriod: WallpaperPeriod | undefined
+let previousProfile: ReturnType<typeof wallpaperLayerProfileForPeriod> | undefined
+let transitionStartedAt = 0
+let currentReduceMotion = false
+
+function publishVisualState(period: WallpaperPeriod = activePeriod ?? 'morning'): void {
+  publishWallpaperVisualState({
+    enabled: wallpaperEnabled && currentImage !== undefined,
+    period,
+    opacity: currentOpacity,
+    blurPx: currentBlurPx,
+    profile: wallpaperLayerProfileForPeriod(period),
+    currentImage,
+    previousImage,
+    previousPeriod,
+    previousProfile,
+    transitionStartedAt,
+    transitionDurationMs: currentReduceMotion ? 0 : CROSSFADE_DURATION_MS,
+  })
+}
 
 /** Update only plugin-owned document attributes; no DSH component selectors are involved. */
 export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPeriod): void {
@@ -36,6 +62,7 @@ export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPe
   const enabled = settings.mode !== 'off' && settings.wallpaperEnabled
   wallpaperEnabled = enabled
   autoPreloadEnabled = enabled && settings.wallpaperPeriod === 'auto'
+  currentReduceMotion = settings.reduceMotion
   body.setAttribute(ATTRIBUTE_ENABLED, enabled ? 'true' : 'false')
   body.setAttribute(ATTRIBUTE_MODE, settings.mode)
   body.setAttribute(ATTRIBUTE_DETAILS, settings.decorativeDetails ? 'true' : 'false')
@@ -50,6 +77,7 @@ export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPe
     cancelPreload()
     preloaded = undefined
     if (root !== null) root.dataset.enabled = 'false'
+    publishVisualState(period)
     return
   }
 
@@ -97,11 +125,17 @@ export function applyWallpaper(settings: AsukaThemeSettings, period: WallpaperPe
 
 /** Update the two inexpensive wallpaper custom properties without touching the scene layers. */
 export function updateWallpaperAppearance(opacity: number, blurPx: number, period: WallpaperPeriod): void {
+  currentOpacity = wallpaperOpacityForPeriod(opacity, period)
+  currentBlurPx = blurPx
   if (typeof document === 'undefined') return
   const root = document.getElementById(WALLPAPER_ROOT_ID) as HTMLElement | null
-  if (root === null) return
-  root.style.setProperty('--asuka-wallpaper-opacity', String(wallpaperOpacityForPeriod(opacity, period)))
+  if (root === null) {
+    publishVisualState(period)
+    return
+  }
+  root.style.setProperty('--asuka-wallpaper-opacity', String(currentOpacity))
   root.style.setProperty('--asuka-wallpaper-blur', `${blurPx}px`)
+  publishVisualState(activePeriod ?? period)
 }
 
 function commitWallpaperScene(wallpaperRoot: HTMLElement, period: WallpaperPeriod, url: string, created: boolean, token: number): void {
@@ -110,6 +144,8 @@ function commitWallpaperScene(wallpaperRoot: HTMLElement, period: WallpaperPerio
   const nextLayer = layers[nextIndex]
   const previousLayer = layers[1 - nextIndex]
   const profile = wallpaperLayerProfileForPeriod(period)
+  const decoded = decodedImages.get(url)?.image
+  if (decoded === undefined) return
   nextLayer.style.setProperty('--asuka-wallpaper-image', `url("${url}")`)
   nextLayer.style.setProperty('--asuka-wallpaper-mask-start', profile.maskStart)
   nextLayer.style.setProperty('--asuka-wallpaper-mask-middle', profile.maskMiddle)
@@ -120,14 +156,21 @@ function commitWallpaperScene(wallpaperRoot: HTMLElement, period: WallpaperPerio
   // Two frames commit the initial state without a synchronous layout read.
   scheduleFrame(() => {
     if (token !== requestToken || !wallpaperEnabled || !wallpaperRoot.isConnected) return
-    scheduleFrame(() => {
+    scheduleFrame((timestamp) => {
       if (token !== requestToken || !wallpaperEnabled || !wallpaperRoot.isConnected) return
       wallpaperRoot.dataset.enabled = 'true'
       nextLayer.dataset.active = 'true'
       previousLayer.dataset.active = 'false'
+      previousImage = currentImage && currentImage !== decoded ? currentImage : undefined
+      previousPeriod = previousImage ? activePeriod : undefined
+      previousProfile = previousPeriod ? wallpaperLayerProfileForPeriod(previousPeriod) : undefined
+      currentImage = decoded
+      // Use the renderer's document timeline, which can diverge from performance.now().
+      transitionStartedAt = timestamp
       activeLayerIndex = nextIndex
       activePeriod = period
       pendingPeriod = undefined
+      publishVisualState(period)
       if (autoPreloadEnabled) scheduleNextPreload(period)
     })
   })
@@ -144,6 +187,11 @@ export function clearWallpaper(): void {
   cancelPreload()
   preloaded = undefined
   decodedImages.clear()
+  currentImage = undefined
+  previousImage = undefined
+  previousPeriod = undefined
+  previousProfile = undefined
+  transitionStartedAt = 0
   const body = document.body
   body.removeAttribute(ATTRIBUTE_ENABLED)
   body.removeAttribute(ATTRIBUTE_MODE)
@@ -154,6 +202,7 @@ export function clearWallpaper(): void {
   document.getElementById(WALLPAPER_ROOT_ID)?.remove()
   activeLayerIndex = 0
   activePeriod = undefined
+  publishWallpaperVisualState(undefined)
 }
 
 function loadAndDecodeImage(url: string): Promise<boolean> {
@@ -243,18 +292,18 @@ function canPreload(): boolean {
   return connection?.effectiveType !== 'slow-2g' && connection?.effectiveType !== '2g'
 }
 
-function scheduleFrame(callback: () => void): void {
+function scheduleFrame(callback: FrameRequestCallback): void {
   if (typeof requestAnimationFrame === 'function') {
-    const handle = requestAnimationFrame(() => {
+    const handle = requestAnimationFrame((timestamp) => {
       scheduledFrames.delete(handle)
-      callback()
+      callback(timestamp)
     })
     scheduledFrames.add(handle)
     return
   }
   const handle = setTimeout(() => {
     scheduledFrameFallbacks.delete(handle)
-    callback()
+    callback(typeof performance !== 'undefined' ? performance.now() : Date.now())
   }, 0)
   scheduledFrameFallbacks.add(handle)
 }

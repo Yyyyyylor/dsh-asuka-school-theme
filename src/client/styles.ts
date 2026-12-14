@@ -1,7 +1,14 @@
 import { ASUKA_LIQUID_REDUCED_MOTION_STYLES, ASUKA_LIQUID_STYLES } from './liquid-glass-styles.js'
+import { ASUKA_OVERLAY_STYLES } from './overlay-glass-styles.js'
 
 const STYLE_ID = 'dsh-asuka-school-theme-styles'
 const REDUCED_MOTION_STYLE_ID = 'dsh-asuka-school-theme-reduced-motion-styles'
+const SETTINGS_CARD = "[role='dialog'][data-shortcut-modal='settings']"
+const SETTINGS_LAYER = `div[role='presentation']:has(> [aria-hidden='true'] + ${SETTINGS_CARD})`
+const SETTINGS = `${SETTINGS_LAYER} > ${SETTINGS_CARD}`
+const WEBGL_SESSION_PANEL = "aside[data-session-panel='docked'][data-asuka-liquid-surface='webgl']"
+const DAYLIGHT_SESSION_PANEL = "body[data-asuka-school-theme='light'][data-asuka-liquid-engine='webgl']"
+const USER_BUBBLE = "[data-chat-flow-kind]:is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'], [data-chat-flow-kind='question-reply']) [class*='_bubble']:not([class*='_bubbleWidth'], [role='tooltip'])"
 
 export const ASUKA_STYLES = String.raw`
 /* Animate painted surfaces, not inherited tokens: token interpolation invalidates
@@ -9,7 +16,7 @@ export const ASUKA_STYLES = String.raw`
 body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']),
 body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *,
 body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *::before,
-body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) :is([data-composer-card], [class*='_bubble']:not([role='tooltip'])) {
+body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-composer-card]:not([data-asuka-liquid-surface]) {
   transition: background-color 520ms ease-in-out, border-color 420ms ease;
 }
 /* These paint colors are local to the Settings surfaces. Unlike inherited
@@ -31,6 +38,15 @@ body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) :is(
   transition: opacity 420ms ease;
 }
 #asuka-school-wallpaper-root[data-enabled='true'] { opacity: var(--asuka-wallpaper-opacity, 0.12); }
+#asuka-school-liquid-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  contain: strict;
+}
 .asuka-school-wallpaper-layer {
   position: absolute;
   inset: 0;
@@ -58,7 +74,7 @@ body[data-asuka-school-theme][data-asuka-school-wallpaper='true'] [data-slot='ma
   body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']),
   body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *,
   body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-slot='sidebar'] > *::before,
-  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) :is([data-composer-card], [class*='_bubble']:not([role='tooltip'])) {
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [data-composer-card]:not([data-asuka-liquid-surface]) {
     transition: none;
   }
   .asuka-school-wallpaper-layer { will-change: auto; }
@@ -68,8 +84,18 @@ body[data-asuka-school-theme] {
   --asuka-glass-surface-medium: rgb(233 241 245 / 0.38);
   --asuka-glass-surface-strong: rgb(226 236 242 / 0.56);
   --asuka-composer-glass-surface: color-mix(in srgb, var(--asuka-glass-surface-strong) 72%, transparent);
-  --asuka-reading-surface: var(--asuka-glass-surface-medium);
-  --asuka-reading-surface-soft: var(--asuka-glass-surface-soft);
+  --asuka-crystal-tint: 230 242 248;
+  --asuka-crystal-brightness: 1.16;
+  --asuka-reading-surface: rgb(var(--asuka-crystal-tint) / 0.55);
+  --asuka-reading-surface-soft: rgb(var(--asuka-crystal-tint) / 0.44);
+  --asuka-prompt-surface: rgb(var(--asuka-crystal-tint) / 0.64);
+  --asuka-crystal-bevel: inset 0 1px 1px var(--asuka-glass-highlight),
+    inset 1px 0 1px var(--asuka-glass-edge-soft), inset 0 -1px 1px var(--asuka-glass-edge),
+    inset -1px 0 1px var(--asuka-glass-edge-soft);
+  --asuka-overlay-fill: color-mix(in srgb, var(--asuka-settings-glass-fallback) 72%, transparent);
+  --asuka-overlay-control: rgb(var(--asuka-crystal-tint) / 0.22);
+  --asuka-overlay-hover: rgb(var(--asuka-crystal-tint) / 0.46);
+  --asuka-overlay-active: color-mix(in srgb, var(--dsw-alias-brand-primary) 17%, var(--asuka-overlay-hover));
   --asuka-glass-code-surface: rgb(22 32 43 / 0.86);
   --asuka-glass-code-banner: #AABCC6;
   --asuka-code-banner-label: #24313D;
@@ -101,6 +127,7 @@ body[data-asuka-school-theme] {
   --asuka-settings-glass-brightness: 1.06;
 }
 body[data-asuka-school-theme][data-asuka-school-scene='morning'] {
+  --asuka-crystal-tint: 255 244 233;
   --asuka-glass-surface-soft: rgb(255 244 234 / 0.24);
   --asuka-glass-surface-medium: rgb(252 234 219 / 0.4);
   --asuka-glass-surface-strong: rgb(248 226 208 / 0.58);
@@ -118,6 +145,10 @@ body[data-asuka-school-theme][data-asuka-school-scene='morning'] {
   --asuka-settings-glass-fallback: rgb(248 232 218 / 0.96);
 }
 body[data-asuka-school-theme][data-asuka-school-scene='night'] {
+  --asuka-crystal-tint: 20 39 61;
+  --asuka-crystal-brightness: 0.92;
+  --asuka-overlay-control: rgb(200 225 247 / 0.08);
+  --asuka-overlay-hover: rgb(200 225 247 / 0.16);
   --asuka-glass-surface-soft: rgb(25 48 69 / 0.24);
   --asuka-glass-surface-medium: rgb(20 42 64 / 0.38);
   --asuka-glass-surface-strong: rgb(18 37 58 / 0.5);
@@ -143,7 +174,7 @@ body[data-asuka-school-theme][data-asuka-school-scene='night'] {
 }
 /* Settings use immediate, local text colors so a scene change never leaves
    dark-mode labels on the new light glass. Native option popups need an opaque pair. */
-body[data-asuka-school-theme='light'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] {
+body[data-asuka-school-theme='light'] ${SETTINGS} {
   color-scheme: light;
   --dsw-alias-label-primary: #202D38;
   --dsw-alias-label-primary-bluish: #202D38;
@@ -155,31 +186,243 @@ body[data-asuka-school-theme='light'] div[role='presentation']:has(> [aria-hidde
   --asuka-settings-control-text: #202D38;
   color: var(--dsw-alias-label-primary);
 }
-body[data-asuka-school-theme='dark'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] {
+body[data-asuka-school-theme='dark'] ${SETTINGS} {
   color-scheme: dark;
   --asuka-settings-control-bg: #182738;
   --asuka-settings-control-text: #F4F0E9;
 }
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] select,
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] select option {
+/* Plugins and Automation render in the flex mainPanel, not in
+   main.conversation. Raise the whole page, including static list children.
+   Only the paint layer filters the wallpaper; keep native scroll/portal roots. */
+body[data-asuka-school-theme] [data-global-panel] {
+  position: relative;
+  z-index: 2;
+  margin: var(--asuka-floating-gap);
+  border-radius: var(--asuka-floating-radius);
+  box-shadow: inset 0 0 0 1px var(--asuka-glass-edge), 0 4px 16px var(--asuka-glass-shadow);
+}
+body[data-asuka-school-theme] [data-global-panel]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 80%, transparent);
+  backdrop-filter: blur(38px) saturate(1.12);
+}
+body[data-asuka-school-theme] [data-global-panel] :is([data-plugin-panel], [data-testid='task-manager-page']) {
+  border-radius: var(--asuka-floating-radius);
+  background: transparent;
+}
+body[data-asuka-school-theme] [data-plugin-body] {
+  border-radius: inherit;
+}
+body[data-asuka-school-theme] [data-plugin-bar][data-natural]::before {
+  background: var(--asuka-glass-sheen), var(--asuka-settings-glass-fallback);
+  backdrop-filter: blur(38px);
+  box-shadow: inset 0 -1px var(--asuka-page-edge);
+}
+/* Keep the host's own sticky list and scrolling element. Details and tasks
+   have ordinary headings; pin those to the same scrollport origin. */
+body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl']) {
+  box-shadow: none;
+}
+body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl'])::before,
+body[data-asuka-liquid-engine='webgl'] [data-plugin-bar][data-natural]:has(> [data-asuka-liquid-surface])::before,
+body[data-asuka-liquid-engine='webgl'] [data-plugin-bar][data-natural]:has(> [data-asuka-liquid-surface])::after {
+  content: none;
+}
+body[data-asuka-liquid-engine='webgl'] [data-global-panel] [data-asuka-liquid-surface] {
+  border-radius: var(--asuka-floating-radius);
+}
+/* More already has its own header outside the native scrolling body. */
+body[data-asuka-liquid-engine='webgl'] [data-plugin-panel] > header[data-window-drag]:has(+ [data-plugin-body]) {
+  padding-block: calc(16px + var(--dsh-frame-top-clearance, 0px)) 16px;
+  margin-bottom: var(--asuka-floating-gap);
+}
+body[data-asuka-liquid-engine='webgl'] [data-global-panel] :is(
+  [class*='_pageHeading'], [data-plugin-body] > :not([data-plugin-bar]) > [data-window-drag]
+)[data-asuka-liquid-surface] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 16px;
+}
+body[data-asuka-liquid-engine='webgl'] [data-global-panel] [style*='--asuka-page-clip:'] {
+  clip-path: inset(var(--asuka-page-clip) -12px -12px);
+}
+body[data-asuka-liquid-engine='webgl'] [data-plugin-panel] [data-plugin-body] > :has(> [data-window-drag][data-asuka-liquid-surface]):not([data-plugin-bar]) {
+  background: transparent;
+  box-shadow: none;
+}
+body[data-asuka-school-theme] [data-plugin-panel] :is(
+  [data-plugin-package], [data-plugin-item], [data-market-entry], [data-plugin-row], [data-market-version],
+  [data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-market-detail],
+  [role='tablist'], :has(> input[type='search'])
+),
+body[data-asuka-school-theme] [data-testid='task-manager-page'] :is(
+  [data-testid='schedule-recommendations'] > ul > li, [role='group']:has(> [aria-pressed]), :has(> input[type='search'])
+) {
+  background-color: var(--asuka-page-card);
+  box-shadow: inset 0 0 0 1px var(--asuka-page-edge);
+  border-radius: var(--dsw-radius-lg);
+}
+body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-market-detail]) {
+  padding-inline: clamp(12px, 2vw, 24px);
+}
+body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-package], [data-plugin-item], [data-market-entry]):is(:hover, :focus-within, [data-plugin-highlight]) {
+  background-color: var(--asuka-settings-glass-fallback);
+}
+body[data-asuka-school-theme] [data-plugin-panel] [data-tone='info'] {
+  color: color-mix(in srgb, var(--dsw-alias-label-primary) 78%, var(--dsw-alias-state-business-primary));
+}
+/* The pinned Session panel uses the chat gutter and can become an overlay.
+   Its absolute offset, scrollbar gutter and motion lifecycle belong to DSH. */
+body[data-asuka-school-theme] aside[data-session-panel] {
+  z-index: 3;
+  border-radius: var(--asuka-floating-radius);
+  background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 87%, transparent);
+  box-shadow: inset 0 1px 0 var(--asuka-glass-highlight), inset 0 0 0 1px var(--asuka-glass-edge), 0 4px 14px var(--asuka-glass-shadow);
+}
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] ${WEBGL_SESSION_PANEL} {
+  background: transparent;
+  box-shadow: none;
+}
+body[data-asuka-school-theme] aside[data-session-panel] [data-session-panel-section] {
+  background-color: color-mix(in srgb, var(--asuka-settings-glass-fallback) 56%, transparent);
+  border-radius: var(--dsw-radius-lg);
+}
+body[data-asuka-liquid-engine='webgl'] ${WEBGL_SESSION_PANEL} [data-session-panel-section] {
+  background: transparent;
+  text-shadow: var(--asuka-session-panel-text-halo, 0 0 3px var(--asuka-settings-glass-fallback));
+}
+/* The wallpaper mask fades out here. Lift only the glyphs above the raw image;
+   leave the panel and sections painted exclusively by the structural shader. */
+${DAYLIGHT_SESSION_PANEL} ${WEBGL_SESSION_PANEL} {
+  --dsw-alias-label-primary: #111B24;
+  --dsw-alias-label-secondary: #182633;
+  --asuka-page-muted: #1E2F3D;
+  --asuka-session-panel-halo-core: rgb(246 250 252 / 0.94);
+  --asuka-session-panel-halo-soft: rgb(244 249 252 / 0.8);
+  --asuka-session-panel-text-halo: 0 0 2px var(--asuka-session-panel-halo-core), 0 1px 8px var(--asuka-session-panel-halo-soft);
+}
+${DAYLIGHT_SESSION_PANEL}[data-asuka-school-scene='morning'] ${WEBGL_SESSION_PANEL} {
+  --asuka-session-panel-halo-core: rgb(255 251 247 / 0.92);
+  --asuka-session-panel-halo-soft: rgb(255 250 245 / 0.78);
+}
+${DAYLIGHT_SESSION_PANEL} ${WEBGL_SESSION_PANEL} [data-session-panel-section] svg {
+  filter: drop-shadow(0 0 1px var(--asuka-session-panel-halo-core)) drop-shadow(0 1px 3px var(--asuka-session-panel-halo-soft));
+}
+/* The native reserve is binary at the 1px probe threshold. While AppFrame
+   moves, spend only the remaining free width rather than dropping ~300px of
+   end padding in one frame. Leave the probe, pin and manual exit untouched. */
+@supports (opacity: calc(1px / 1px)) {
+  body[data-asuka-school-theme] [data-phase='active']:has([data-conversation-variant='main']) {
+    container-type: inline-size;
+  }
+  /* Resolve the adaptive width from the same layout pass as AppFrame.
+     Waiting for DSH's width observer lets a narrow card move toward the
+     center, then reverse when its max-width catches up to the column. */
+  body[data-asuka-school-theme] [data-conversation-variant='main'][data-content-phase='active'] {
+    --dsh-chat-content-width-resolved: var(--dsh-chat-user-width, clamp(680px, 64cqw, 880px));
+  }
+  body[data-asuka-liquid-engine='webgl'] [data-asuka-docked-chat][data-conversation-variant='main']:has([data-session-panel-reserve]) {
+    --asuka-gutter: calc(100cqw - 2px - var(--dsh-scrollbar-width, 5px) - var(--dsh-chat-content-width-resolved));
+    --asuka-free: calc(var(--asuka-gutter) - var(--dsh-composer-side-clearance) - 16px);
+    --asuka-travel: max(0px, 100cqw - var(--asuka-pushed-width));
+    --asuka-shortfall: max(0px, var(--dsh-chat-end-reserve) - var(--asuka-free));
+    --asuka-release: calc(1 - var(--asuka-shortfall) / max(1px, var(--asuka-travel) + var(--asuka-shortfall)));
+    --dsh-chat-end-inset: max(0px, min(var(--asuka-free), max(var(--asuka-travel), var(--asuka-free) * var(--asuka-release)),
+      2 * var(--dsh-chat-end-reserve) - var(--asuka-gutter)));
+  }
+  body[data-asuka-liquid-engine='webgl'] [data-animating]:has(> [data-rightbar-col])
+  aside[data-session-panel='docked']:not([data-session-panel-motion]) {
+    opacity: clamp(0, (100cqw - var(--dsh-chat-content-width) - var(--dsh-composer-side-clearance) - 16px
+      - var(--panel-edge) - var(--panel-clear) - var(--panel-min-width)) / 26px, 1);
+  }
+}
+body[data-asuka-school-theme] aside[data-session-panel='overlay'] {
+  background-color: var(--asuka-settings-glass-fallback);
+}
+body[data-asuka-school-theme] aside[data-session-panel]:not([data-asuka-liquid-surface='webgl']) {
+  backdrop-filter: blur(var(--asuka-glass-blur));
+}
+/* React can remount a fitting aside after the renderer's frame. Reserve its
+   layout but present text and glass together on the first successful draw. */
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] aside[data-session-panel='docked']:not([data-asuka-liquid-surface='webgl']) {
+  visibility: hidden;
+  backdrop-filter: none;
+}
+body[data-asuka-school-theme] [data-session-panel-section] + [data-session-panel-section] {
+  border-top: 1px solid var(--asuka-glass-edge-soft);
+}
+/* Settings cards, provider editors, plugin configuration and installation
+   use different aliases. Scope the shared palette to their actual roots. */
+body[data-asuka-school-theme] :is(
+  :where(${SETTINGS}),
+  [data-global-panel],
+  [role='dialog'][class*='_installDialog']
+) {
+  --dsw-alias-settings-card-fill: var(--asuka-glass-surface-medium);
+  --dsw-alias-settings-card-stroke: var(--asuka-glass-edge);
+  --dsw-alias-bg-base: var(--asuka-glass-surface-strong);
+  --dsw-alias-bg-overlay: var(--asuka-settings-glass-fallback);
+  --dsw-alias-bg-module-platform: var(--asuka-settings-glass-layer-3);
+  --dsw-alias-bg-layer-1: var(--asuka-settings-glass-layer-1);
+  --dsw-alias-bg-layer-2: var(--asuka-settings-glass-layer-2);
+  --dsw-alias-bg-layer-3: var(--asuka-settings-glass-layer-3);
+  --dsw-alias-button-elevated-fill: var(--asuka-glass-surface-medium);
+  --dsw-alias-button-floating-fill: var(--asuka-glass-surface-strong);
+  --dsw-specific-input-major: var(--asuka-glass-surface-medium);
+  --dsw-alias-appearance-selected-fill: color-mix(in srgb, var(--dsw-alias-brand-primary) 14%, var(--asuka-glass-surface-strong));
+  --dsw-alias-appearance-selected-border: var(--dsw-alias-brand-primary);
+  --dsw-alias-state-warn-tertiary: color-mix(in srgb, var(--dsw-alias-state-warn-secondary) 65%, var(--asuka-glass-surface-medium));
+  --dsw-alias-label-tertiary: var(--asuka-page-muted, var(--dsw-alias-label-secondary));
+}
+/* Solid tags use layer-3 as ink, so never give that text a translucent fill. */
+body[data-asuka-school-theme] :is([data-agent-preset-id], [data-global-panel]) [data-tone='solid'] {
+  color: var(--dsw-alias-label-primary-inverted);
+}
+body[data-asuka-school-theme='light'] :is([data-global-panel], aside[data-session-panel], [role='dialog'][class*='_installDialog']) {
+  --dsw-alias-label-primary: #202D38;
+  --dsw-alias-label-secondary: #293B48;
+  --asuka-page-muted: #304452;
+  --asuka-page-card: rgb(255 255 255 / 0.68);
+}
+body[data-asuka-school-theme='dark'] :is([data-global-panel], aside[data-session-panel], [role='dialog'][class*='_installDialog']) {
+  --dsw-alias-label-primary: #F4F0E9;
+  --dsw-alias-label-secondary: #D6E1E8;
+  --asuka-page-muted: #B4C5D0;
+  --asuka-page-card: rgb(34 53 73 / 0.82);
+}
+body[data-asuka-school-theme] :is([data-global-panel], aside[data-session-panel], [role='dialog'][class*='_installDialog']) {
+  --dsw-alias-label-primary-bluish: var(--dsw-alias-label-primary);
+  --dsw-alias-label-tertiary: var(--asuka-page-muted);
+  --dsw-alias-label-caption: var(--dsw-alias-label-tertiary);
+  --dsw-alias-label-dimmed: var(--dsw-alias-label-tertiary);
+  --asuka-page-edge: color-mix(in srgb, var(--dsw-alias-label-primary) 17%, transparent);
+  --dsw-alias-settings-card-fill: var(--asuka-page-card);
+  --dsw-specific-input-major: var(--asuka-page-card);
+  color: var(--dsw-alias-label-primary);
+}
+body[data-asuka-school-theme] ${SETTINGS} select {
+  color: var(--asuka-settings-control-text);
+  background-color: var(--asuka-glass-surface-medium);
+}
+body[data-asuka-school-theme] ${SETTINGS} select option {
   color: var(--asuka-settings-control-text);
   background-color: var(--asuka-settings-control-bg);
 }
 /* The settings host mounts synchronously and unmounts immediately on close, so only entrance motion is safe here. */
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [aria-hidden='true'] {
+body[data-asuka-school-theme] ${SETTINGS_LAYER} > [aria-hidden='true'] {
   --asuka-settings-paint-mask: var(--asuka-settings-mask);
   background: linear-gradient(145deg, var(--asuka-settings-paint-mask), rgb(0 0 0 / 0.06));
   -webkit-backdrop-filter: blur(2px) saturate(1.15) brightness(var(--asuka-settings-mask-brightness));
   backdrop-filter: blur(2px) saturate(1.15) brightness(var(--asuka-settings-mask-brightness));
   animation: asuka-settings-mask-enter 200ms ease-out both;
 }
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] {
-  --dsw-alias-bg-layer-1: var(--asuka-settings-glass-layer-1);
-  --dsw-alias-bg-layer-2: var(--asuka-settings-glass-layer-2);
-  --dsw-alias-bg-layer-3: var(--asuka-settings-glass-layer-3);
-  /* Native appearance switching also changes module-platform, independently
-     of our scene palette. Keep controls paired with this dialog's text/glass. */
-  --dsw-alias-bg-module-platform: var(--asuka-settings-glass-layer-3);
+body[data-asuka-school-theme] ${SETTINGS} {
   --dsw-specific-sidebar-nav-item-hover: var(--asuka-settings-glass-layer-2);
   --dsw-specific-sidebar-nav-item-active: var(--asuka-settings-glass-layer-3);
   isolation: isolate;
@@ -196,9 +439,9 @@ body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'
     0 30px 96px var(--asuka-settings-glass-shadow);
   animation: asuka-settings-panel-enter 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
-body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
-body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS_LAYER} > :is([aria-hidden='true'], ${SETTINGS_CARD}),
+body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS}::before,
+body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS}::after {
   transition:
     --asuka-settings-paint-surface 560ms ease-in-out,
     --asuka-settings-paint-flare-a 560ms ease-in-out,
@@ -211,7 +454,7 @@ body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[
     --asuka-liquid-light-strength 180ms ease-out,
     background-color 560ms ease-in-out;
 }
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before {
+body[data-asuka-school-theme] ${SETTINGS}::before {
   --asuka-settings-paint-surface: var(--asuka-settings-glass-surface);
   --asuka-settings-paint-flare-a: var(--asuka-settings-glass-flare-a);
   --asuka-settings-paint-flare-b: var(--asuka-settings-glass-flare-b);
@@ -234,7 +477,7 @@ body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'
 }
 /* A border-box background also paints beneath the entire translucent center.
    Mask the edge gradient to a rim instead of adding a second panel-wide tint. */
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+body[data-asuka-school-theme] ${SETTINGS}::after {
   --asuka-settings-paint-edge: var(--asuka-settings-glass-edge);
   --asuka-settings-paint-edge-soft: var(--asuka-settings-glass-edge-soft);
   --asuka-settings-paint-flare-b: var(--asuka-settings-glass-flare-b);
@@ -253,8 +496,8 @@ body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'
   mask-composite: exclude;
 }
 /* Match the decoded rim even if Settings' first map is still decoding. */
-body[data-asuka-school-theme][data-asuka-liquid-engine='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after { opacity: 0.82; }
-body[data-asuka-school-theme][data-asuka-liquid-engine='true'][data-asuka-school-details='false'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after { opacity: 0.38; }
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] ${SETTINGS}::after { opacity: 0.82; }
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'][data-asuka-school-details='false'] ${SETTINGS}::after { opacity: 0.38; }
 @keyframes asuka-settings-mask-enter {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -265,29 +508,27 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='true'][data-asuka-school
 }
 /* Opacity on the dialog makes it a Backdrop Root and prevents its painted
    child from sampling the page until the fade ends. Fade only its content. */
-body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * {
+body[data-asuka-school-theme] ${SETTINGS} > * {
   animation: asuka-settings-mask-enter 240ms ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * { animation: none; }
+  body[data-asuka-school-theme] ${SETTINGS} > * { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
-  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
-  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS_LAYER} > :is([aria-hidden='true'], ${SETTINGS_CARD}),
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS}::before,
+  body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) ${SETTINGS}::after {
     animation: none;
     transition: none;
   }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body[data-asuka-school-theme] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] {
+  body[data-asuka-school-theme] ${SETTINGS} {
     background: var(--asuka-settings-glass-fallback);
   }
 }
-/* Tooltip CSS modules also use _bubble; leave their fixed positioning and
-   out-of-flow geometry to the host instead of treating them as message bubbles. */
 /* Stable DSH surfaces share one restrained material; strength changes with information density. */
-body[data-asuka-school-theme] :is([data-composer-card], [class*='_bubble']:not([role='tooltip']), [role='menu']:not([data-menu-material], [data-menu-material] *), [role='listbox']:not([data-menu-material], [data-menu-material] *), [role='dialog']:not([aria-modal='true'])) {
+body[data-asuka-school-theme] :is([data-composer-card], [role='menu']:not([data-menu-material], [data-menu-material] *), [role='listbox']:not([data-menu-material], [data-menu-material] *), [role='dialog']:not([aria-modal='true'])) {
   border: 1px solid var(--asuka-glass-edge);
   background-color: var(--asuka-glass-surface-medium);
   background-image: var(--asuka-glass-sheen);
@@ -296,27 +537,18 @@ body[data-asuka-school-theme] :is([data-composer-card], [class*='_bubble']:not([
     inset 0 0 0 1px rgb(255 255 255 / 0.04),
     0 12px 36px var(--asuka-glass-shadow);
 }
-body[data-asuka-school-theme] :is([class*='_bubble']:not([role='tooltip']), [role='menu']:not([data-menu-material], [data-menu-material] *), [role='listbox']:not([data-menu-material], [data-menu-material] *), [role='dialog']:not([aria-modal='true'])) {
+body[data-asuka-school-theme] :is([role='menu']:not([data-menu-material], [data-menu-material] *), [role='listbox']:not([data-menu-material], [data-menu-material] *), [role='dialog']:not([aria-modal='true'])) {
+  --dsw-alias-interactive-bg-hover: var(--asuka-overlay-hover);
+  --dsw-alias-interactive-bg-active: var(--asuka-overlay-active);
+  background-color: var(--asuka-overlay-fill);
   -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
   backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-}
-body[data-asuka-school-theme] :is([role='menu']:not([data-menu-material], [data-menu-material] *), [role='listbox']:not([data-menu-material], [data-menu-material] *), [role='dialog']:not([aria-modal='true'])) {
-  background-color: var(--asuka-glass-surface-strong);
+  box-shadow: var(--asuka-crystal-bevel), 0 12px 36px var(--asuka-glass-shadow);
 }
 /* ModelSelect changes its shell from menu to group in the model pane. Paint
    MenuSurface, never its inner scrolling menu. Keep nested fixed menus free of
-   a filtered/clipped ancestor; the native material layer inherits its radius. */
-body[data-asuka-school-theme] [data-menu-material='translucent'] {
-  border: 1px solid var(--asuka-glass-edge);
-  background: transparent;
-  box-shadow: inset 0 1px 0 var(--asuka-glass-highlight), 0 12px 36px var(--asuka-glass-shadow);
-}
-body[data-asuka-school-theme] [data-menu-material='translucent'] > [aria-hidden='true']:first-child {
-  background-color: var(--asuka-glass-surface-strong);
-  background-image: var(--asuka-glass-sheen);
-  -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-  backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-}
+   a filtered/clipped ancestor; the native material layer inherits its radius.
+   MenuSurface surface/backdrop/rim rules live in liquid-glass-styles.ts. */
 /* Drive one entrance per MenuSurface mount, including portaled/nested menus.
    Keep opacity/transform off the shell and content wrappers: either can change
    backdrop sampling or the containing block of a fixed submenu. Only labels
@@ -377,7 +609,7 @@ body[data-asuka-school-theme] [data-composer-card]::before {
   -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
   backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
 }
-body[data-asuka-school-theme] :is([data-composer-card], [class*='_bubble']:not([role='tooltip'])) {
+body[data-asuka-school-theme] [data-composer-card] {
   position: relative;
   z-index: 2;
 }
@@ -388,8 +620,24 @@ body[data-asuka-school-theme] [data-chat-flow] > [data-slot='conversation.chat.f
   position: relative;
   z-index: 2;
 }
-/* Match user bubbles without filtering a code banner's ancestor. The glass
-   backdrop lives on a non-interactive pseudo-element behind the content. */
+/* Paint inside the moving transcript, independently of the viewport renderer.
+   A filtered sibling paint layer leaves code and popovers outside its backdrop root. */
+body[data-asuka-school-theme] :is(${USER_BUBBLE}, [data-chat-flow-kind]:is(
+  [data-chat-flow-kind='assistant-step'],
+  [data-chat-flow-kind='tool-call'],
+  [data-chat-flow-kind='tool-result'],
+  [data-chat-flow-kind='turn-error'],
+  [data-chat-flow-kind='turn-max-tokens']
+) > [data-slot='conversation.chat.node'] > :not(:empty), [data-chat-flow] :is([data-turn-process], [data-process-activity])) {
+  --dsw-alias-label-tertiary: var(--dsw-alias-label-secondary);
+  --dsw-alias-label-caption: var(--dsw-alias-label-secondary);
+  position: relative;
+  z-index: 0;
+  box-sizing: border-box;
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+  border: 1px solid var(--asuka-glass-edge-soft);
+}
 body[data-asuka-school-theme] [data-chat-flow-kind]:is(
   [data-chat-flow-kind='assistant-step'],
   [data-chat-flow-kind='tool-call'],
@@ -397,54 +645,40 @@ body[data-asuka-school-theme] [data-chat-flow-kind]:is(
   [data-chat-flow-kind='turn-error'],
   [data-chat-flow-kind='turn-max-tokens']
 ) > [data-slot='conversation.chat.node'] > :not(:empty) {
-  --dsw-alias-label-tertiary: var(--dsw-alias-label-secondary);
-  --dsw-alias-label-caption: var(--dsw-alias-label-secondary);
-  position: relative;
-  z-index: 0;
-  box-sizing: border-box;
   padding: 12px 16px;
-  border: 1px solid var(--asuka-glass-edge);
   border-radius: 16px;
-  color: var(--dsw-alias-label-primary);
-  background: transparent;
-  box-shadow:
-    inset 0 1px 0 var(--asuka-glass-highlight),
-    inset 0 0 0 1px rgb(255 255 255 / 0.04);
 }
-body[data-asuka-school-theme] [data-chat-flow-kind]:is(
+body[data-asuka-school-theme] :is(${USER_BUBBLE}, [data-chat-flow-kind]:is(
   [data-chat-flow-kind='assistant-step'],
   [data-chat-flow-kind='tool-call'],
   [data-chat-flow-kind='tool-result'],
   [data-chat-flow-kind='turn-error'],
   [data-chat-flow-kind='turn-max-tokens']
-) > [data-slot='conversation.chat.node'] > :not(:empty)::before {
+) > [data-slot='conversation.chat.node'] > :not(:empty), [data-chat-flow] :is([data-turn-process], [data-process-activity]))::before {
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background-color: var(--asuka-reading-surface);
+  background-color: var(--asuka-message-tint, var(--asuka-reading-surface));
   background-image: var(--asuka-glass-sheen);
-  -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-  backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
+  backdrop-filter: blur(9px) saturate(0.87) brightness(var(--asuka-crystal-brightness));
+  box-shadow: var(--asuka-crystal-bevel);
 }
-body[data-asuka-school-theme] [data-chat-flow-kind='assistant-step'][data-chat-group-part='reasoning'] > [data-slot='conversation.chat.node'] > :not(:empty) {
-  --asuka-reading-surface: var(--asuka-reading-surface-soft);
+body[data-asuka-school-theme] ${USER_BUBBLE} {
+  --asuka-message-tint: var(--asuka-prompt-surface);
 }
-body[data-asuka-school-theme] [data-chat-flow] :is(
-  [data-turn-process],
-  [data-process-activity]
-) {
+body[data-asuka-school-theme] [data-chat-flow] :is([data-turn-process], [data-process-activity]) {
+  --asuka-message-tint: var(--asuka-reading-surface-soft);
   padding: 4px 10px;
-  border: 1px solid var(--asuka-glass-edge);
   border-radius: 8px;
   color: var(--dsw-alias-label-secondary);
-  background-color: var(--asuka-reading-surface-soft);
-  background-image: var(--asuka-glass-sheen);
-  -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-  backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
-  box-shadow: inset 0 1px 0 var(--asuka-glass-highlight);
+}
+body[data-asuka-school-theme] [data-chat-flow-kind]:is(
+  [data-chat-group-part='reasoning'], [data-chat-flow-kind='tool-call'], [data-chat-flow-kind='tool-result']
+) > [data-slot='conversation.chat.node'] > :not(:empty) {
+  --asuka-message-tint: var(--asuka-reading-surface-soft);
 }
 body[data-asuka-school-theme] [data-chat-flow-kind='turn-error'] code {
   overflow-wrap: anywhere;
@@ -454,7 +688,7 @@ body[data-asuka-school-theme] [data-chat-flow-kind='turn-error'] code {
    Pair those labels with the scene reading surface in light and dark themes. */
 body[data-asuka-school-theme] [data-chat-call-id] [class*='_ioCard'] {
   border-color: var(--asuka-glass-edge-soft);
-  background-color: var(--asuka-reading-surface-soft);
+  background-color: var(--asuka-overlay-control);
 }
 body[data-asuka-school-theme] [data-composer-card]:focus-within {
   border-color: color-mix(in srgb, var(--asuka-glass-edge) 64%, var(--dsw-alias-brand-primary));
@@ -537,6 +771,29 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] {
   padding: var(--asuka-floating-gap);
   transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
+/* Keep dock cells on the same layout timeline as AppFrame's grid and our
+   canvas. Wide native fullscreen waits for a transform transition; leave that
+   path and all floating hosts alone. A new dock cell needs a starting style. */
+@media (prefers-reduced-motion: no-preference) {
+  body[data-asuka-liquid-engine='webgl'] :is([data-sidebar-right-panel='push'], [data-asuka-narrow-rightbar] [data-sidebar-right-panel])
+  :is([data-dockkit-host='dock'], [data-dockkit-empty], [data-dockkit-divider]) {
+    position: relative;
+    transform: none;
+    left: var(--dsh-sidebar-width);
+    transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out), visibility 0s linear var(--ds-transition-duration-slow);
+  }
+  body[data-asuka-liquid-engine='webgl'] :is([data-sidebar-right-panel='push'], [data-asuka-narrow-rightbar] [data-sidebar-right-panel])[data-sidebar-right-open]
+  :is([data-dockkit-host='dock'], [data-dockkit-empty], [data-dockkit-divider]) {
+    left: 0;
+    transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  }
+  @starting-style {
+    body[data-asuka-liquid-engine='webgl'] :is([data-sidebar-right-panel='push'], [data-asuka-narrow-rightbar] [data-sidebar-right-panel])[data-sidebar-right-opening]
+    :is([data-dockkit-host='dock'], [data-dockkit-empty], [data-dockkit-divider]) {
+      left: var(--dsh-sidebar-width);
+    }
+  }
+}
 /* Paint the divider only between the rounded edges. Keep the full-height native
    pointer target and its horizontal hit slop; no pane/tooltip ancestor is clipped. */
 body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-split] > [data-dockkit-divider]::before,
@@ -586,6 +843,10 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
   }
   body[data-asuka-school-theme] div[data-asuka-narrow-rightbar='fullscreen']:has(> [data-rightbar-col]):has([data-sidebar-right-open]) {
     grid-template-columns: 0px minmax(0, 1fr) minmax(0, var(--asuka-narrow-full-width)) !important;
+  }
+  /* The drawer opener lives outside both folded columns, above the Start tab. */
+  body[data-asuka-school-theme] [data-asuka-narrow-rightbar='fullscreen']:has([data-sidebar-right-open]) > [data-shell-leading] [data-sidebar-opener] {
+    visibility: hidden;
   }
   body[data-asuka-school-theme] [data-asuka-narrow-rightbar='push'] [data-sidebar-right-panel] {
     width: var(--asuka-narrow-panel-width) !important;
@@ -681,6 +942,45 @@ body[data-asuka-school-theme] :is(
   background-image: var(--asuka-glass-sheen);
   -webkit-backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
   backdrop-filter: blur(var(--asuka-glass-blur)) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
+}
+/* WebGL owns painted structural fills, rims and soft shadows. Scope suppression
+   to painted surfaces so an unclipped or newly mounted pane retains CSS frost. */
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] :is(
+  [data-slot='sidebar'] > *,
+  header:has(> [data-conversation-header-leading]),
+  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
+  [data-sidebar-right-panel] [data-dockkit-empty],
+  [data-composer-card]
+)[data-asuka-liquid-surface='webgl'] {
+  border-color: transparent;
+  box-shadow: none;
+}
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-composer-card][data-asuka-liquid-surface='webgl']:focus-within {
+  border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
+}
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] :is(
+  [data-slot='sidebar'] > *,
+  header:has(> [data-conversation-header-leading]),
+  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
+  [data-sidebar-right-panel] [data-dockkit-empty],
+  [data-phase='hero'] [data-composer-card]
+)[data-asuka-liquid-surface='webgl']::before {
+  background: transparent;
+  background-image: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+/* Active composer sits above live scrolling replies and code blocks: keep GPU
+   backdrop-filter on ::before so live transcript content shines through, while
+   the local WebGL patch overlays curved bevel speculars, rainbow and ripples. */
+body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-phase='active'] [data-composer-card][data-asuka-liquid-surface='webgl']::before {
+  background: transparent;
+  background-image: none;
+  -webkit-backdrop-filter: blur(10px) saturate(1.42) brightness(var(--asuka-glass-brightness));
+  backdrop-filter: blur(10px) saturate(1.42) brightness(var(--asuka-glass-brightness));
+  box-shadow: none;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   body[data-asuka-school-theme] :is(
@@ -1105,6 +1405,7 @@ body[data-asuka-school-details='true'] { --asuka-selection-rail: var(--dsw-speci
   .asuka-session-title-input { width: clamp(112px, 34vw, 180px); }
 }
 ${ASUKA_LIQUID_STYLES}
+${ASUKA_OVERLAY_STYLES}
 `
 
 /* Enabled only while the plugin reduced-motion preference is active so these
@@ -1114,12 +1415,12 @@ body[data-asuka-school-reduce-motion='true'] #asuka-school-wallpaper-root,
 body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer,
 body[data-asuka-school-reduce-motion='true'][data-asuka-school-theme] { transition: none; }
 body[data-asuka-school-reduce-motion='true'] .asuka-school-wallpaper-layer { will-change: auto; }
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true'] > * {
+body[data-asuka-school-reduce-motion='true'] ${SETTINGS} > * {
   animation: none;
 }
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > :is([aria-hidden='true'], [role='dialog'][aria-modal='true']),
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::before,
-body[data-asuka-school-reduce-motion='true'] div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']::after {
+body[data-asuka-school-reduce-motion='true'] ${SETTINGS_LAYER} > :is([aria-hidden='true'], ${SETTINGS_CARD}),
+body[data-asuka-school-reduce-motion='true'] ${SETTINGS}::before,
+body[data-asuka-school-reduce-motion='true'] ${SETTINGS}::after {
   animation: none;
   transition: none;
 }

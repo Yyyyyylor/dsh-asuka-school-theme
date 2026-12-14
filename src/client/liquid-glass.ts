@@ -1,450 +1,640 @@
-import { createGlassGPU, type GlassGPU } from './liquid-glass-gpu.js'
+import { MAX_RIPPLES_PER_SURFACE } from './liquid-glass-shaders.js'
+import { createLiquidGlassWebGL, type GlassPointerState, type GlassRippleState, type LiquidGlassWebGL } from './liquid-glass-webgl.js'
+import {
+  ACTIVE_COMPOSER,
+  classifyLiquidSurface,
+  intersectRects,
+  liquidBevel,
+  MORE_HEADING,
+  PAGE_HEADING,
+  PAGE_SCROLL,
+  pageGlassRects,
+  presentationPalette,
+  type RectLike,
+  type SurfaceGeometry,
+  WEBGL_SURFACE_SELECTOR,
+} from './liquid-glass-surfaces.js'
+import { readWallpaperVisualState, subscribeWallpaperVisualState, type WallpaperVisualState } from './wallpaper/optics-state.js'
 
-const SVG_NS = 'http://www.w3.org/2000/svg'
-const SURFACES = [
-  '[data-composer-card]',
-  "[data-slot='sidebar'] > *",
-  'header:has(> [data-conversation-header-leading])',
-  "[data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane]",
-  '[data-sidebar-right-panel] [data-dockkit-empty]',
-  "[data-menu-material='translucent']",
-  "div[role='presentation']:has(> [aria-hidden='true'] + [role='dialog'][aria-modal='true']) > [role='dialog'][aria-modal='true']",
+export interface GlassHighlight {
+  x: number
+  y: number
+  strength: number
+}
+
+/** Retained as a small public geometry helper for callers that use the rim model. */
+export function glassHighlight(width: number, height: number, x: number, y: number): GlassHighlight {
+  const px = Math.max(0, Math.min(width, x))
+  const py = Math.max(0, Math.min(height, y))
+  const distance = Math.min(px, py, width - px, height - py)
+  return {
+    x: width > 0 ? px / width * 100 : 0,
+    y: height > 0 ? py / height * 100 : 0,
+    strength: width > 0 && height > 0 ? 0.6 * Math.max(0, 1 - distance / 64) ** 2 : 0,
+  }
+}
+
+const WAKE_GEOMETRY = 1
+const WAKE_POINTER = 2
+const WAKE_RIPPLE = 4
+const WAKE_CROSSFADE = 8
+const WAKE_STATE = 16
+
+function asRect(rect: DOMRect): RectLike {
+  return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height }
+}
+
+function baseColor(period: WallpaperVisualState['period']): [number, number, number] {
+  if (period === 'morning') return [235 / 255, 215 / 255, 196 / 255]
+  if (period === 'noon') return [232 / 255, 233 / 255, 228 / 255]
+  return [23 / 255, 28 / 255, 36 / 255]
+}
+
+const LAYOUT_MUTATION_SELECTOR = [
+  'div:has(> [data-rightbar-col])',
+  '[data-sidebar-right-panel]',
+  '[data-session-panel-probe]',
+  '[data-dockkit-surface]',
+  '[data-dockkit-split]',
+  '[data-sidebar-collapsed]',
+  '[data-phase]',
+  '[data-asuka-narrow-rightbar]',
+  WEBGL_SURFACE_SELECTOR,
 ].join(',')
 
-/** A rounded-rectangle lens: neutral center, smooth inward sampling at its rim.
- * R/G encode signed displacement; no noise, copied wallpaper or animated map. */
-export function createLensMap(width: number, height: number, radius: number): {
-  width: number, height: number, pixels: Uint8ClampedArray, scale: number
-} {
-  const ratio = Math.min(1, 512 / Math.max(width, height))
-  const w = Math.max(2, Math.round(width * ratio))
-  const h = Math.max(2, Math.round(height * ratio))
-  const r = Math.max(1, Math.min(radius, width / 2, height / 2))
-  const rim = Math.min(18, Math.max(6, r * 0.85), Math.min(width, height) / 3)
-  const pixels = new Uint8ClampedArray(w * h * 4)
-  // Fill neutral [128, 128, 128, 255] once, then evaluate only the rim band.
-  pixels[0] = 128
-  pixels[1] = 128
-  pixels[2] = 128
-  pixels[3] = 255
-  new Uint32Array(pixels.buffer, pixels.byteOffset, w * h).fill(new Uint32Array(pixels.buffer, pixels.byteOffset, 1)[0]!)
-  const halfW = width / 2
-  const halfH = height / 2
-  const innerX = halfW - r
-  const innerY = halfH - r
-  // Any pixel strictly inside halfW - max(r, rim) and halfH - max(r, rim) has
-  // qx <= 0, qy <= 0 and distance >= rim, so its displacement is guaranteed 0.
-  const margin = Math.max(r, rim)
-  const skipXStart = halfW > margin ? Math.ceil((margin / width) * w) + 1 : w
-  const skipXEnd = halfW > margin ? Math.floor(((width - margin) / width) * w) - 1 : -1
-  const skipYStart = halfH > margin ? Math.ceil((margin / height) * h) + 1 : h
-  const skipYEnd = halfH > margin ? Math.floor(((height - margin) / height) * h) - 1 : -1
-  const hasInterior = skipXStart <= skipXEnd && skipYStart <= skipYEnd
-  const paintRow = (y: number, xStart: number, xEnd: number, py: number, qy: number, ay: number) => {
-    for (let x = xStart; x < xEnd; x++) {
-      const px = (x + 0.5) * width / w - halfW
-      const qx = Math.abs(px) - innerX
-      const ax = Math.max(qx, 0)
-      const length = Math.hypot(ax, ay)
-      const distance = r - (length + Math.min(Math.max(qx, qy), 0))
-      if (distance < 0 || distance >= rim) continue
-      let nx = 0, ny = 0
-      if (length > 0) { nx = ax / length; ny = ay / length }
-      else if (qx > qy) nx = 1
-      else ny = 1
-      // A curved shoulder, peaking just inside the edge and fading to a flat
-      // center. Keep outside pixels neutral to avoid colored clipping fringes.
-      const t = Math.max(0, Math.min(1, distance / rim))
-      const bend = Math.sin(Math.PI * t) * 0.48
-      const offset = (y * w + x) * 4
-      pixels[offset] = Math.round(127.5 - Math.sign(px) * nx * bend * 255)
-      pixels[offset + 1] = Math.round(127.5 - Math.sign(py) * ny * bend * 255)
-    }
+export function crossfadeEase(progress: number): number {
+  const target = Math.max(0, Math.min(1, progress))
+  if (target === 0 || target === 1) return target
+  const curve = (t: number, a: number, b: number) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t ** 2 * b + t ** 3
+  let low = 0
+  let high = 1
+  for (let index = 0; index < 12; index += 1) {
+    const middle = (low + high) / 2
+    if (curve(middle, 0.22, 0.36) < target) low = middle
+    else high = middle
   }
-  for (let y = 0; y < h; y++) {
-    const py = (y + 0.5) * height / h - halfH
-    const qy = Math.abs(py) - innerY
-    const ay = Math.max(qy, 0)
-    if (hasInterior && y >= skipYStart && y <= skipYEnd) {
-      paintRow(y, 0, skipXStart, py, qy, ay)
-      paintRow(y, skipXEnd + 1, w, py, qy, ay)
-    } else {
-      paintRow(y, 0, w, py, qy, ay)
-    }
-  }
-  return { width: w, height: h, pixels, scale: rim * 1.65 }
+  return curve((low + high) / 2, 1, 1)
 }
 
-interface Lens {
-  filter: SVGFilterElement
-  size: string
-  ready: boolean
-  property: string
-  priority: string
-  attribute: string | null
-  renderer: string | null
-}
-
-interface DecodedMap {
-  href: string
-  scale: number
-}
-
-const MAX_MAP_CACHE = 24
-
-/** Local reflection fades with distance from the rim; the center stays quiet. */
-export function glassHighlight(width: number, height: number, x: number, y: number) {
-  const px = Math.max(0, Math.min(width, x)), py = Math.max(0, Math.min(height, y))
-  const distance = Math.min(px, py, width - px, height - py)
-  return { x: width > 0 ? px / width * 100 : 0, y: height > 0 ? py / height * 100 : 0,
-    strength: width > 0 && height > 0 ? 0.6 * Math.max(0, 1 - distance / 64) ** 2 : 0 }
-}
-
-/** Chromium's same-document SVG backdrop path is an enhancement. Other engines,
- * missing canvas/observers and map failures retain the existing frosted glass.
- * This is Web refraction of the page, not an OS/native Liquid Glass material. */
 export function installLiquidGlass(root: Document = document): () => void {
   const view = root.defaultView
-  if (!view || !view.ResizeObserver || !view.MutationObserver
-    || !/\b(?:Chrome|Chromium|Edg)\//.test(view.navigator.userAgent)
-    || !view.CSS?.supports('backdrop-filter', 'url("#asuka-lens-probe")')) return () => {}
-  const canvas = root.createElement('canvas')
-  const context = canvas.getContext('2d')
-  if (!context) return () => {}
-  const engineAttribute = root.body.getAttribute('data-asuka-liquid-engine')
-  root.body.setAttribute('data-asuka-liquid-engine', 'true')
-  const svg = root.createElementNS(SVG_NS, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('width', '0')
-  svg.setAttribute('height', '0')
-  svg.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden'
-  const defs = root.createElementNS(SVG_NS, 'defs')
-  svg.append(defs)
-  root.body.append(svg)
-  const lenses = new Map<HTMLElement, Lens>()
-  const mapCache = new Map<string, DecodedMap>()
-  const inFlightMaps = new Map<string, Promise<DecodedMap | undefined>>()
-  const reduced = view.matchMedia('(prefers-reduced-motion: reduce)')
-  let sequence = 0, timer = 0, frame = 0, disposed = false
-  let gpu: GlassGPU | undefined
-  let gpuState: 'idle' | 'pending' | 'ready' | 'fallback' = 'idle'
-  let gpuEpoch = 0
-  let cacheEpoch = 0
-  let light: HTMLElement | undefined
-  let pointer: { element: HTMLElement, x: number, y: number } | undefined
-  const active = () => root.body.hasAttribute('data-asuka-school-theme')
-  const motion = () => active() && !reduced.matches && root.body.dataset.asukaSchoolReduceMotion !== 'true'
-  const invalidate = () => { for (const lens of lenses.values()) lens.size = '' }
-  const clearGPUMaps = () => {
-    for (const key of mapCache.keys()) if (key.startsWith('gpu:')) mapCache.delete(key)
-    for (const key of inFlightMaps.keys()) if (key.startsWith('gpu:')) inFlightMaps.delete(key)
-  }
-  const clearAllMaps = () => {
-    cacheEpoch++
-    mapCache.clear()
-    inFlightMaps.clear()
-  }
-  const touchMap = (key: string, value: DecodedMap) => {
-    mapCache.delete(key)
-    mapCache.set(key, value)
-    if (mapCache.size > MAX_MAP_CACHE) {
-      const oldest = mapCache.keys().next().value
-      if (oldest !== undefined) mapCache.delete(oldest)
+  if (!view || !root.body || !view.ResizeObserver || !view.MutationObserver) return () => {}
+  const reduced = view.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const canAnimate = () => !root.hidden && !reduced?.matches && root.body.dataset.asukaSchoolReduceMotion !== 'true'
+  let renderer: LiquidGlassWebGL | undefined
+  const structural = new Map<HTMLElement, string | null>()
+  const ripples = new Map<HTMLElement, GlassRippleState[]>()
+  let wallpaper = readWallpaperVisualState()
+  let pointer: (GlassPointerState & { element?: HTMLElement }) | undefined
+  let wakeReasons = 0
+  let frame = 0
+  let disposed = false
+  let webglActive = false
+  let webglFailed = false
+  let geometrySettledFrames = 0
+  let geometryTracking = false
+  let lastCrossfade = -1
+  const originalEngineAttribute = root.body.getAttribute('data-asuka-liquid-engine')
+  // Folded candidates can disappear before joining the painted surface set.
+  let radiusCache = new WeakMap<Element, number>()
+  let previousGeometry = ''
+  const moving = new Set<Element>()
+  let reservedChat: HTMLElement | null = null
+  let activeComposer: SurfaceGeometry | undefined
+  const pageClips = new Set<HTMLElement>()
+
+  function syncChatReserve(chat: HTMLElement | null, targetWidth = 0) {
+    if (chat !== reservedChat) {
+      reservedChat?.removeAttribute('data-asuka-docked-chat')
+      reservedChat?.style.removeProperty('--asuka-pushed-width')
+      reservedChat = chat
+      chat?.setAttribute('data-asuka-docked-chat', '')
+    }
+    const width = `${targetWidth}px`
+    if (chat && chat.style.getPropertyValue('--asuka-pushed-width') !== width) {
+      chat.style.setProperty('--asuka-pushed-width', width)
     }
   }
-  const stopGPU = () => {
-    gpuEpoch++
-    clearGPUMaps()
-    gpu?.dispose()
-    gpu = undefined
-    gpuState = 'idle'
+
+  // DSH keeps its sticky header inside the scrollport. Clip only the rows
+  // passing behind it, leaving the gap clear without an opaque sticky mask.
+  const syncPageClips = (heading?: HTMLElement, top = 0) => {
+    const clips = new Map<HTMLElement, number>()
+    const bar = heading?.closest('[data-plugin-bar]') ?? heading
+    const measure = (row: Element) => {
+      if (!(row instanceof view.HTMLElement)) return
+      // The contributed slot uses display: contents, so clip its boxes rather
+      // than the zero-sized slot itself.
+      if (row.matches('[data-slot], [data-slot-item]') && view.getComputedStyle(row).display === 'contents') {
+        for (const child of row.children) measure(child)
+        return
+      }
+      const offset = top - row.getBoundingClientRect().top
+      if (offset > 0) clips.set(row, offset)
+    }
+    if (bar && !bar.matches(MORE_HEADING)) {
+      for (let row = bar.nextElementSibling; row; row = row.nextElementSibling) measure(row)
+    }
+    for (const row of pageClips) {
+      if (!clips.has(row)) row.style.removeProperty('--asuka-page-clip')
+    }
+    pageClips.clear()
+    for (const [row, offset] of clips) {
+      row.style.setProperty('--asuka-page-clip', `${offset}px`)
+      pageClips.add(row)
+    }
   }
-  const failGPU = () => {
-    stopGPU()
-    gpuState = 'fallback'
-    invalidate()
-    if (!disposed) sync()
+
+  const restoreSurfaceMarkers = () => {
+    syncChatReserve(null)
+    syncPageClips()
+    for (const [element, originalValue] of structural) {
+      resizeObserver.unobserve(element)
+      if (originalValue === null) element.removeAttribute('data-asuka-liquid-surface')
+      else element.setAttribute('data-asuka-liquid-surface', originalValue)
+    }
+    structural.clear()
   }
-  const startGPU = () => {
-    if (gpuState !== 'idle' || root.hidden) return
-    gpuState = 'pending'
-    const epoch = gpuEpoch
-    void createGlassGPU(root, () => { if (epoch === gpuEpoch) failGPU() }).then(renderer => {
-      if (disposed || !active() || epoch !== gpuEpoch) { renderer?.dispose(); return }
-      gpu = renderer
-      gpuState = renderer ? 'ready' : 'fallback'
-      if (renderer) { invalidate(); sync() }
-    })
-  }
-  const clearLight = () => {
-    // Keep the last location while the reflection fades, rather than flying
-    // back to the default corner. Coordinates are removed on release/reset.
-    light?.style.removeProperty('--asuka-liquid-pointer-strength')
-    light = undefined
-    pointer = undefined
+
+  const clearFrame = () => {
     if (frame) view.cancelAnimationFrame(frame)
     frame = 0
   }
-  const resetLight = () => {
-    clearLight()
-    for (const element of lenses.keys()) {
-      element.style.removeProperty('--asuka-liquid-pointer-x')
-      element.style.removeProperty('--asuka-liquid-pointer-y')
-      element.style.removeProperty('--asuka-liquid-pointer-strength')
+
+  function disableWebGL(preserveRenderer = false, markFailed = false): void {
+    webglActive = false
+    if (markFailed) webglFailed = true
+    root.body.removeAttribute('data-asuka-liquid-engine')
+    restoreSurfaceMarkers()
+    clearFrame()
+    moving.clear()
+    wakeReasons = 0
+    geometryTracking = false
+    geometrySettledFrames = 0
+    previousGeometry = ''
+    activeComposer = undefined
+    radiusCache = new WeakMap()
+    pointer = undefined
+    ripples.clear()
+    if (!preserveRenderer && renderer) {
+      renderer.destroy(false)
+      renderer = undefined
     }
   }
-  const release = (element: HTMLElement, lens: Lens) => {
-    resize.unobserve(element)
-    lens.filter.remove()
-    if (lens.attribute === null) element.removeAttribute('data-asuka-liquid-glass')
-    else element.setAttribute('data-asuka-liquid-glass', lens.attribute)
-    if (lens.renderer === null) element.removeAttribute('data-asuka-liquid-renderer')
-    else element.setAttribute('data-asuka-liquid-renderer', lens.renderer)
-    if (lens.property) element.style.setProperty('--asuka-liquid-filter', lens.property, lens.priority)
-    else element.style.removeProperty('--asuka-liquid-filter')
-    if (light === element) clearLight()
-    element.style.removeProperty('--asuka-liquid-pointer-x')
-    element.style.removeProperty('--asuka-liquid-pointer-y')
-    element.style.removeProperty('--asuka-liquid-pointer-strength')
-    lenses.delete(element)
-  }
-  const primitive = (name: string, attributes: Record<string, string>) => {
-    const node = root.createElementNS(SVG_NS, name)
-    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
-    return node
-  }
-  const loadDecodedMap = (
-    cacheKey: string,
-    width: number,
-    height: number,
-    radius: number,
-    dpr: number,
-    renderer: GlassGPU | undefined,
-    epoch: number,
-  ): Promise<DecodedMap | undefined> => {
-    const existing = inFlightMaps.get(cacheKey)
-    if (existing) return existing
-    const cacheGen = cacheEpoch
-    const task = (async (): Promise<DecodedMap | undefined> => {
-      let href: string, scale: number
-      if (renderer) {
-        const map = await renderer.render(width, height, radius, dpr)
-        href = map.href
-        scale = map.scale
-      } else {
-        const map = createLensMap(width, height, radius)
-        canvas.width = map.width
-        canvas.height = map.height
-        const data = context.createImageData(map.width, map.height)
-        data.data.set(map.pixels)
-        context.putImageData(data, 0, 0)
-        href = canvas.toDataURL()
-        scale = map.scale
-      }
-      // Verify that this document can actually decode the data image (including
-      // its CSP) before caching or enabling an SVG filter that depends on it.
-      const image = new view.Image()
-      image.src = href
-      try {
-        await image.decode()
-      } catch {
-        return undefined
-      }
-      const decoded: DecodedMap = { href, scale }
-      if (cacheGen === cacheEpoch && !disposed && !root.hidden && active() && (!renderer || epoch === gpuEpoch)) {
-        touchMap(cacheKey, decoded)
-      }
-      return decoded
-    })()
-    inFlightMaps.set(cacheKey, task)
-    const cleanup = () => {
-      if (inFlightMaps.get(cacheKey) === task) inFlightMaps.delete(cacheKey)
-    }
-    task.then(cleanup, cleanup)
-    return task
-  }
-  const update = async (element: HTMLElement, lens: Lens) => {
-    // Layout dimensions stay stable through Settings/menu entrance transforms.
-    const width = element.offsetWidth, height = element.offsetHeight
-    if (width < 2 || height < 2 || element.closest('[hidden]')) {
-      element.removeAttribute('data-asuka-liquid-glass')
-      return
-    }
-    const radius = Number.parseFloat(view.getComputedStyle(element).borderTopLeftRadius) || 16
-    const epoch = gpuEpoch
-    const renderer = gpu
-    const dpr = view.devicePixelRatio || 1
-    const strength = renderer ? (root.body.dataset.asukaSchoolDetails === 'false' ? '0.04' : '0.14') : ''
-    const size = `${width}:${height}:${radius}:${dpr}:${epoch}:${strength}`
-    if (lens.size === size) {
-      if (lens.ready && !element.hasAttribute('data-asuka-liquid-glass')) element.setAttribute('data-asuka-liquid-glass', 'true')
-      return
-    }
-    lens.size = size
-    const cacheKey = renderer ? `gpu:${epoch}:${width}:${height}:${radius}:${dpr}` : `cpu:${width}:${height}:${radius}`
-    // Keep the previous decoded map/material visible while its replacement
-    // is prepared. Only initial activation needs the frosted fallback.
-    try {
-      const cached = mapCache.get(cacheKey)
-      let decoded: DecodedMap | undefined
-      if (cached) {
-        touchMap(cacheKey, cached)
-        decoded = cached
-      } else {
-        decoded = await loadDecodedMap(cacheKey, width, height, radius, dpr, renderer, epoch)
-      }
-      if (!decoded || disposed || root.hidden || !active() || epoch !== gpuEpoch || lenses.get(element) !== lens || lens.size !== size) return
-      const { href, scale } = decoded
-      // feImage defaults to the filter region. The browser stretches the
-      // decoded map during room motion without per-frame SVG attribute writes.
-      const parts: SVGElement[] = [primitive('feImage', { href, preserveAspectRatio: 'none', result: 'lens' })]
-      const displace = (result: string, scale: number) => primitive('feDisplacementMap', {
-        in: 'SourceGraphic', in2: 'lens', scale: String(scale), xChannelSelector: 'R', yChannelSelector: 'G', result,
-      })
-      parts.push(displace('refracted', scale))
-      // Restrained optical dispersion only on compact controls. Large reading
-      // and navigation panes use a single displacement pass.
-      if (width * height < 220_000 && element.matches('[data-composer-card], [data-menu-material], header')) {
-        parts.push(
-          primitive('feColorMatrix', { in: 'refracted', type: 'matrix', values: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', result: 'green' }),
-          displace('red-offset', scale + 0.8),
-          primitive('feColorMatrix', { in: 'red-offset', type: 'matrix', values: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', result: 'red' }),
-          displace('blue-offset', scale - 0.8),
-          primitive('feColorMatrix', { in: 'blue-offset', type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', result: 'blue' }),
-          primitive('feComposite', { in: 'green', in2: 'red', operator: 'arithmetic', k2: '1', k3: '1', result: 'red-green' }),
-          primitive('feComposite', { in: 'red-green', in2: 'blue', operator: 'arithmetic', k2: '1', k3: '1' }),
-        )
-      }
-      if (renderer) {
-        // B stores GPU Fresnel/specular/caustic light; R/G still displace the
-        // browser's actual backdrop. No page pixels are read into JavaScript.
-        parts[parts.length - 1]!.setAttribute('result', 'optical-background')
-        parts.push(primitive('feColorMatrix', { in: 'lens', type: 'matrix',
-          values: `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 ${strength} 0 0`, result: 'optical-light' }),
-        primitive('feBlend', { in: 'optical-light', in2: 'optical-background', mode: 'screen' }))
-      }
-      lens.filter.replaceChildren(...parts)
-      lens.ready = true
-      element.style.setProperty('--asuka-liquid-filter', `url("#${lens.filter.id}")`)
-      element.setAttribute('data-asuka-liquid-glass', 'true')
-      element.setAttribute('data-asuka-liquid-renderer', renderer ? 'webgpu' : 'svg')
-    } catch {
-      if (root.hidden) { lens.size = ''; return }
-      if (renderer && !disposed && epoch === gpuEpoch) failGPU()
-      // A failed replacement retains the last decoded map. Initial failures
-      // retain the frosted material without exposing an incomplete SVG filter.
-    }
-  }
-  const sync = (geometry = true) => {
-    if (geometry) {
-      if (timer) view.clearTimeout(timer)
-      timer = 0
-    }
+
+  function enableWebGL(): void {
     if (disposed) return
-    if (!active()) {
-      clearAllMaps()
-      if (gpuState !== 'idle') stopGPU()
-    } else startGPU()
-    if (root.hidden) return
-    if (!motion()) resetLight()
-    const found = active() ? new Set(root.querySelectorAll<HTMLElement>(SURFACES)) : new Set<HTMLElement>()
-    for (const [element, lens] of lenses) if (!found.has(element)) release(element, lens)
-    for (const element of found) {
-      let lens = lenses.get(element)
-      if (!lens) {
-        if (lenses.size >= 12) continue
-        const filter = root.createElementNS(SVG_NS, 'filter')
-        filter.id = `asuka-liquid-lens-${++sequence}`
-        filter.setAttribute('filterUnits', 'objectBoundingBox')
-        filter.setAttribute('primitiveUnits', 'userSpaceOnUse')
-        filter.setAttribute('x', '0')
-        filter.setAttribute('y', '0')
-        filter.setAttribute('width', '1')
-        filter.setAttribute('height', '1')
-        filter.setAttribute('color-interpolation-filters', 'sRGB')
-        defs.append(filter)
-        lens = { filter, size: '', ready: false, property: element.style.getPropertyValue('--asuka-liquid-filter'),
-          priority: element.style.getPropertyPriority('--asuka-liquid-filter'), attribute: element.getAttribute('data-asuka-liquid-glass'),
-          renderer: element.getAttribute('data-asuka-liquid-renderer') }
-        lenses.set(element, lens)
-        resize.observe(element)
+    if (!wallpaper?.enabled || !wallpaper.currentImage || !root.body.hasAttribute('data-asuka-school-theme')) {
+      webglFailed = false
+      disableWebGL()
+      return
+    }
+    if (webglFailed) return
+    if (!renderer) {
+      renderer = createLiquidGlassWebGL(root, () => disableWebGL(true), () => {
+        renderer?.destroy(false)
+        renderer = undefined
+        webglFailed = false
+        enableWebGL()
+        schedule(WAKE_STATE | WAKE_GEOMETRY)
+      })
+      if (!renderer) {
+        webglFailed = true
+        return
       }
-      if (geometry || !lens.ready) void update(element, lens)
     }
+    if (renderer.lost) return
+    webglActive = true
   }
-  const schedule = () => {
-    if (timer) view.clearTimeout(timer)
-    timer = view.setTimeout(sync, 100)
+
+  const surfaceElements = (): HTMLElement[] => {
+    if (!root.body.hasAttribute('data-asuka-school-theme')) return []
+    let elements: NodeListOf<HTMLElement>
+    try { elements = root.querySelectorAll<HTMLElement>(WEBGL_SURFACE_SELECTOR) } catch { return [] }
+    return [...elements].filter(element => classifyLiquidSurface(element) !== undefined && !element.closest('[hidden]'))
   }
-  const resize = new view.ResizeObserver(schedule)
-  const tree = new view.MutationObserver(records => {
-    // Ignore streamed text and our own SVG primitives. Discover only structural
-    // surface additions/removals, rather than rescanning the page per token.
-    const changed = [...lenses.keys()].some(element => !element.isConnected)
-      || records.some(record => [...record.addedNodes].some(node => node instanceof view.HTMLElement
-        && (node.matches(SURFACES) || node.querySelector(SURFACES))))
-    // MutationObserver runs before paint: new popups must not spend 100ms in
-    // a different material. Existing resizing maps keep their own debounce.
-    if (changed) sync(false)
-  })
-  tree.observe(root.body, { childList: true, subtree: true })
-  const appearance = new view.MutationObserver(() => {
-    if (!active()) {
-      clearAllMaps()
-      for (const [element, lens] of lenses) release(element, lens)
-    }
-    if (!active() && gpuState !== 'idle') stopGPU()
-    // Scene and motion markers do not change the optical raster. Recheck the
-    // dimensions, radius and detail strength without discarding a valid map.
-    if (!motion()) resetLight()
-    schedule()
-  })
-  appearance.observe(root.body, { attributes: true, attributeFilter: ['data-asuka-school-theme', 'data-asuka-school-scene', 'data-asuka-school-reduce-motion', 'data-asuka-school-details'] })
-  const visibility = () => {
-    if (root.hidden) { resetLight(); if (timer) view.clearTimeout(timer); timer = 0 }
-    else { invalidate(); sync() }
-  }
-  root.addEventListener('visibilitychange', visibility)
-  view.addEventListener('resize', schedule)
-  const move = (event: PointerEvent) => {
-    if (!motion() || event.pointerType === 'touch') { clearLight(); return }
-    const element = event.target instanceof view.Element ? event.target.closest<HTMLElement>(SURFACES) : null
-    if (!element || !lenses.has(element)) { clearLight(); return }
-    if (light !== element) { clearLight(); light = element }
-    pointer = { element, x: event.clientX, y: event.clientY }
+
+  const schedule = (reason: number): void => {
+    if (disposed || root.hidden) return
+    wakeReasons |= reason
     if (frame) return
-    frame = view.requestAnimationFrame(() => {
-      frame = 0
-      if (!pointer || !motion()) return
-      const { element, x, y } = pointer
-      const rect = element.getBoundingClientRect()
-      const highlight = glassHighlight(rect.width, rect.height, x - rect.left, y - rect.top)
-      element.style.setProperty('--asuka-liquid-pointer-x', `${highlight.x.toFixed(1)}%`)
-      element.style.setProperty('--asuka-liquid-pointer-y', `${highlight.y.toFixed(1)}%`)
-      element.style.setProperty('--asuka-liquid-pointer-strength', highlight.strength.toFixed(3))
-    })
+    frame = view.requestAnimationFrame(runFrame)
   }
-  root.addEventListener('pointermove', move, { passive: true })
-  root.addEventListener('pointerleave', clearLight)
-  reduced.addEventListener('change', resetLight)
-  sync()
+
+  const readGeometry = (elements: readonly HTMLElement[]): SurfaceGeometry[] => {
+    const viewport: RectLike = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight, width: view.innerWidth, height: view.innerHeight }
+    const panelRects = new Map<HTMLElement, RectLike>()
+    const result: SurfaceGeometry[] = []
+    for (const element of elements) {
+      const kind = classifyLiquidSurface(element)
+      if (!kind) continue
+      let rect = asRect(element.getBoundingClientRect())
+      if (kind === 'page-heading' || kind === 'page-body') {
+        const scroll = element.matches(MORE_HEADING) ? element.nextElementSibling : element.closest(PAGE_SCROLL)
+        const sibling = scroll?.previousElementSibling
+        const heading = sibling?.matches(MORE_HEADING) ? sibling : scroll?.querySelector(PAGE_HEADING)
+        if (!scroll || !heading) continue
+        const headingRect = asRect(heading.getBoundingClientRect())
+        if (!headingRect.height) continue
+        const gap = parseFloat(view.getComputedStyle(scroll).getPropertyValue('--asuka-floating-gap')) || 10
+        const page = pageGlassRects(asRect(scroll.getBoundingClientRect()), headingRect, gap, heading === sibling)
+        rect = kind === 'page-heading' ? page.heading : page.body
+      }
+      let clip = viewport
+      let opacity = 1
+      let innerEdge: SurfaceGeometry['innerEdge'] = 0
+      if (kind === 'rightbar') {
+        // TabLayout preserves DOM order when panes swap. Use the actual grid
+        // placement, not first/last-child, to find the side facing track 2.
+        const cell = element.closest<HTMLElement>('[data-dockkit-split] > :is([data-dockkit-host="dock"], [data-dockkit-empty])')
+        const column = cell?.style.gridColumnStart
+        innerEdge = column === '1' ? 1 : column === '3' ? -1 : 0
+        const panel = element.closest<HTMLElement>('[data-sidebar-right-panel]')
+        if (panel) {
+          let panelRect = panelRects.get(panel)
+          if (!panelRect) {
+            panelRect = asRect(panel.getBoundingClientRect())
+            panelRects.set(panel, panelRect)
+          }
+          clip = intersectRects(viewport, panelRect)
+        }
+      } else {
+        // The canvas is outside AppFrame. Mirror the native column clip even
+        // when min-width keeps a folded header or composer hundreds of px wide.
+        const column = element.closest(kind === 'sidebar'
+          ? "div:has(> [data-slot='sidebar'])"
+          : "div:has(> div > [data-slot='main'])")
+        if (column) clip = intersectRects(viewport, column.getBoundingClientRect())
+        if (kind === 'session-panel') {
+          const scroll = element.closest('[data-conversation-scroll]')
+          if (scroll) clip = intersectRects(clip, scroll.getBoundingClientRect())
+          // Include the gutter fade, which has no native motion attribute.
+          opacity = Number(view.getComputedStyle(element).opacity)
+        }
+      }
+      let radius = radiusCache.get(element)
+      if (radius === undefined) {
+        radius = Number.parseFloat(view.getComputedStyle(element).borderTopLeftRadius) || 16
+        radiusCache.set(element, radius)
+      }
+      result.push({ element, kind, rect, clip, radius, opacity, bevel: liquidBevel(rect.width, rect.height, kind), innerEdge })
+    }
+    return result
+  }
+
+  function runFrame(timestamp: number): void {
+    frame = 0
+    if (disposed || root.hidden) return
+    wakeReasons = 0
+    if (!wallpaper?.enabled || !wallpaper.currentImage || !webglActive) return
+
+    const elements = surfaceElements()
+    const aside = elements.find(element => element.matches("aside[data-session-panel='docked']"))
+    const chat = aside?.closest<HTMLElement>('[data-conversation-content]') ?? null
+    // Remember whether the uncompressed column could dock. A probe resize
+    // unmounts the aside immediately, well before the grid finishes sliding.
+    const collapsed = reservedChat?.closest('[data-rightbar-collapsed]:not([data-animating])')
+    // The last grid frame can precede React's ResizeObserver commit. If
+    // DSH's 1px probe already fits, keep the inset through that frame too.
+    const released = !reservedChat?.isConnected || (collapsed && !chat
+      && !collapsed.getAnimations().some(animation =>
+        'transitionProperty' in animation && animation.transitionProperty === 'grid-template-columns')
+      && !reservedChat.querySelector<HTMLElement>('[data-session-panel-reserve]')?.offsetWidth)
+    const pinned = chat ?? (released ? null : reservedChat)
+    const panel = pinned?.closest('div:has(> [data-rightbar-col])')
+      ?.querySelector("[data-sidebar-right-panel='push']:not([hidden] *)")
+    // On wide displays a closed gutter can still leave room beside the
+    // composer. Finish releasing that reserve at the actual pushed width.
+    const targetWidth = pinned && panel
+      ? Math.max(0, root.documentElement.clientWidth - pinned.getBoundingClientRect().left - panel.getBoundingClientRect().width)
+      : 0
+    syncChatReserve(pinned, targetWidth)
+
+    // The reserve can move both the sticky card and the Session aside.
+    // Measure after applying it so the shader and DOM submit the same geometry.
+    const geometries = readGeometry(elements)
+    const painted = geometries.filter(surface =>
+      surface.clip.width > 0 && surface.clip.height > 0 && surface.rect.width >= 2 && surface.rect.height >= 2,
+    )
+    activeComposer = painted.find(surface => surface.kind === 'active-composer')
+    syncPageClips(painted.find(surface => surface.kind === 'page-heading')?.element,
+      painted.find(surface => surface.kind === 'page-body')?.rect.top)
+    const geometryKey = geometries.map(surface => `${surface.kind}:${surface.rect.left.toFixed(2)},${surface.rect.top.toFixed(2)},${surface.rect.width.toFixed(2)},${surface.rect.height.toFixed(2)}`).join('|')
+    const paintedElements = new Set(painted.map(surface => surface.element))
+    for (const [element, originalValue] of structural) {
+      if (paintedElements.has(element)) continue
+      resizeObserver.unobserve(element)
+      if (originalValue === null) element.removeAttribute('data-asuka-liquid-surface')
+      else element.setAttribute('data-asuka-liquid-surface', originalValue)
+      structural.delete(element)
+      radiusCache.delete(element)
+      ripples.delete(element)
+      if (pointer?.element === element) pointer = undefined
+    }
+
+    const reduceMotion = !canAnimate()
+    if (reduceMotion) {
+      ripples.clear()
+    } else {
+      for (const [element, waves] of ripples) {
+        while (waves.length) {
+          const age = Math.max(0, (timestamp - waves[0].startedAt) / 1000)
+          if (!(age > 1.4 || Math.exp(-age * 2) < 0.03)) break
+          waves.shift()
+        }
+        if (!waves.length) ripples.delete(element)
+      }
+    }
+    const elapsed = timestamp - wallpaper.transitionStartedAt
+    const rawCrossfade = reduceMotion || wallpaper.transitionDurationMs === 0 || wallpaper.previousImage === undefined
+      ? 1
+      : Math.max(0, Math.min(1, elapsed / wallpaper.transitionDurationMs))
+    const crossfade = crossfadeEase(rawCrossfade)
+    if (crossfade !== lastCrossfade) lastCrossfade = crossfade
+    const detail = root.body.dataset.asukaSchoolDetails !== 'false'
+    const palette = presentationPalette(
+      root.body.getAttribute('data-asuka-school-theme'),
+      root.body.getAttribute('data-asuka-school-scene'),
+    )
+    try {
+      renderer?.render({
+        surfaces: painted,
+        wallpaper,
+        palette,
+        now: timestamp,
+        crossfade,
+        pointer: reduceMotion ? undefined : pointer,
+        ripples: reduceMotion ? new Map() : ripples,
+        decorativeDetails: detail,
+        baseColor: baseColor(palette),
+      })
+    } catch {
+      disableWebGL(false, true)
+      return
+    }
+    if (renderer?.ready) {
+      for (const element of paintedElements) {
+        if (!structural.has(element)) {
+          structural.set(element, element.getAttribute('data-asuka-liquid-surface'))
+          resizeObserver.observe(element)
+        }
+        if (element.getAttribute('data-asuka-liquid-surface') !== 'webgl') element.setAttribute('data-asuka-liquid-surface', 'webgl')
+      }
+      if (root.body.getAttribute('data-asuka-liquid-engine') !== 'webgl') root.body.setAttribute('data-asuka-liquid-engine', 'webgl')
+    }
+
+    // Write/draw is complete. Only keep a frame alive for an explicitly active effect.
+    let nextWake = 0
+    const crossfading = !reduceMotion && wallpaper.previousImage !== undefined && crossfade < 1
+    if (crossfading) nextWake |= WAKE_CROSSFADE
+    if (!reduceMotion && ripples.size > 0) nextWake |= WAKE_RIPPLE
+    if (geometryTracking) {
+      geometrySettledFrames = geometryKey === previousGeometry ? geometrySettledFrames + 1 : 0
+      previousGeometry = geometryKey
+      // A delayed slide or an opacity-only tail can have identical rectangles.
+      // Check native tracks rather than guessing a duration from the first CSS
+      // transition (which may belong to a different property or child).
+      if (geometrySettledFrames >= 2) {
+        for (const target of moving) {
+          if (reduceMotion || !target.isConnected || !target.getAnimations().some(animation =>
+            animation.playState === 'running' && ('transitionProperty' in animation
+              ? LAYOUT_TRANSITION_PROPERTIES.has(String(animation.transitionProperty))
+              : target.hasAttribute('data-session-panel-motion')),
+          )) moving.delete(target)
+        }
+      }
+      if (geometrySettledFrames >= 2 && !moving.size) geometryTracking = false
+      else nextWake |= WAKE_GEOMETRY
+    }
+    if (nextWake !== 0) schedule(nextWake)
+  }
+
+  const pointerSurface = (event: PointerEvent) => {
+    // These controls change the glass geometry rather than pressing its
+    // surface. A wave on the retract button follows the outgoing pane.
+    if (!(event.target instanceof view.Element)
+      || event.target.closest('[data-dockkit-divider], [data-sidebar-right-toggle], [data-sidebar-right-expand], [data-sidebar-toggle], [data-session-panel-toggle]')) return
+    const target = event.target.closest<HTMLElement>(WEBGL_SURFACE_SELECTOR)
+    return target && structural.has(target) ? target : undefined
+  }
+  const onPointerMove = (event: PointerEvent) => {
+    if (!canAnimate() || event.pointerType === 'touch') return
+    const target = pointerSurface(event)
+    if (!target) return onPointerLeave()
+    pointer = { x: event.clientX, y: event.clientY, active: true, element: target }
+    schedule(WAKE_POINTER)
+  }
+  const onPointerLeave = () => {
+    if (!pointer?.active) return
+    pointer = { ...pointer, active: false }
+    schedule(WAKE_POINTER)
+  }
+  const onPointerDown = (event: PointerEvent) => {
+    if (!canAnimate() || event.pointerType === 'touch') return
+    const target = pointerSurface(event)
+    if (!target) return onPointerLeave()
+    const waves = ripples.get(target) ?? []
+    if (waves.length >= MAX_RIPPLES_PER_SURFACE) waves.shift()
+    waves.push({ x: event.clientX, y: event.clientY, startedAt: view.performance.now() })
+    ripples.set(target, waves)
+    schedule(WAKE_RIPPLE)
+  }
+  const onVisibility = () => {
+    if (root.hidden) {
+      clearFrame()
+      wakeReasons = 0
+      pointer = undefined
+      ripples.clear()
+      return
+    }
+    schedule(WAKE_STATE | WAKE_GEOMETRY)
+  }
+  const onResize = () => { geometryTracking = true; geometrySettledFrames = 0; radiusCache = new WeakMap(); schedule(WAKE_GEOMETRY) }
+  const onSurfaceResize = (entries: ResizeObserverEntry[]) => {
+    if (activeComposer && !root.hidden && entries.some(entry => entry.target === activeComposer?.element)) {
+      const { rect, element } = activeComposer
+      const next = element.getBoundingClientRect()
+      // Draft expansion can finish layout after this frame's rAF. Present
+      // before paint so the old bevel never stretches to fill the new card.
+      if (next.width !== rect.width || next.height !== rect.height) {
+        clearFrame()
+        runFrame(view.performance.now())
+        return
+      }
+    }
+    onResize()
+  }
+  const LAYOUT_TRANSITION_PROPERTIES = new Set([
+    'grid-template-columns',
+    'width',
+    'left',
+    'right',
+    'transform',
+    'translate',
+    'margin',
+    'margin-right',
+    'margin-inline-end',
+    'padding',
+    'padding-right',
+    'padding-inline-end',
+  ])
+  const onTransitionRun = (event: TransitionEvent | AnimationEvent) => {
+    if (!webglActive || !(event.target instanceof view.Element) || !canAnimate()) return
+    if ('propertyName' in event ? !LAYOUT_TRANSITION_PROPERTIES.has(event.propertyName) : !event.target.matches("aside[data-session-panel='docked']")) return
+    moving.add(event.target)
+    geometryTracking = true
+    geometrySettledFrames = 0
+    previousGeometry = ''
+    schedule(WAKE_GEOMETRY)
+  }
+  const onTransitionEnd = (event: TransitionEvent | AnimationEvent) => {
+    if (!webglActive || !moving.has(event.target as Element)) return
+    schedule(WAKE_GEOMETRY)
+  }
+  const onReducedMotion = () => { pointer = undefined; ripples.clear(); schedule(WAKE_STATE) }
+  const onPageScroll = (event: Event) => {
+    if (webglActive && event.target instanceof view.Element && event.target.matches(PAGE_SCROLL)) schedule(WAKE_GEOMETRY)
+  }
+  const onMutation = (records: MutationRecord[]) => {
+    let layoutChanged = false
+    let clearRadii = false
+    let bodyChanged = false
+    let reduceMotionChanged = false
+    // Detached nodes lose the ancestors required by the surface selectors.
+    for (const element of structural.keys()) {
+      if (!element.isConnected) {
+        layoutChanged = true
+        break
+      }
+    }
+    for (const record of records) {
+      if (record.type === 'childList') {
+        const touched = [...record.addedNodes].some(node => {
+          if (!(node instanceof view.Element)) return false
+          try { return node.matches(WEBGL_SURFACE_SELECTOR) || node.querySelector(WEBGL_SURFACE_SELECTOR) !== null } catch { return false }
+        })
+        if (touched) layoutChanged = true
+        continue
+      }
+      if (record.target === root.body) {
+        bodyChanged = true
+        if (record.attributeName === 'data-asuka-school-reduce-motion') reduceMotionChanged = true
+        if (record.attributeName?.startsWith('data-asuka-school')) clearRadii = true
+        continue
+      }
+      if (!(record.target instanceof view.Element)) continue
+      let relevant = structural.has(record.target as HTMLElement)
+        || (record.attributeName === 'data-content-phase' && record.target.matches('[data-conversation-variant="main"]'))
+      if (!relevant) {
+        try { relevant = record.target.matches(LAYOUT_MUTATION_SELECTOR) } catch { relevant = false }
+      }
+      if (relevant) {
+        layoutChanged = true
+        if (record.attributeName === 'style') clearRadii = true
+      }
+    }
+    if (clearRadii) radiusCache = new WeakMap()
+    if (!root.body.hasAttribute('data-asuka-school-theme')) {
+      webglFailed = false
+      disableWebGL()
+      return
+    }
+    if (wallpaper?.enabled && wallpaper.currentImage && !webglActive && !webglFailed) enableWebGL()
+    if (!webglActive) return
+    if (reduceMotionChanged && root.body.dataset.asukaSchoolReduceMotion === 'true') onReducedMotion()
+    if (layoutChanged) {
+      geometryTracking = canAnimate()
+      geometrySettledFrames = 0
+      schedule(WAKE_GEOMETRY)
+    } else if (bodyChanged) {
+      schedule(WAKE_STATE)
+    }
+  }
+  const resizeObserver = new view.ResizeObserver(onSurfaceResize)
+  resizeObserver.observe(root.body)
+  const tree = new view.MutationObserver(onMutation)
+  tree.observe(root.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: [
+      'style',
+      'hidden',
+      'data-phase',
+      'data-content-phase',
+      'data-asuka-school-theme',
+      'data-asuka-school-scene',
+      'data-asuka-school-details',
+      'data-asuka-school-reduce-motion',
+      'data-sidebar-right-open',
+      'data-sidebar-right-opening',
+      'data-session-panel',
+      'data-session-panel-motion',
+      'data-session-panel-moving',
+      'data-sidebar-right-panel',
+      'data-sidebar-animating',
+      'data-animating',
+      'data-dragging',
+      'data-dockkit-split',
+      'data-asuka-narrow-rightbar',
+    ],
+  })
+  const unsubscribe = subscribeWallpaperVisualState(next => {
+    wallpaper = next
+    if (!next?.enabled || !next.currentImage) {
+      webglFailed = false
+      disableWebGL()
+    } else {
+      enableWebGL()
+      if (webglActive) schedule(WAKE_STATE | WAKE_GEOMETRY | WAKE_CROSSFADE)
+    }
+  })
+
+  root.addEventListener('pointermove', onPointerMove, { passive: true, capture: true })
+  root.addEventListener('pointercancel', onPointerLeave, true)
+  root.addEventListener('pointerleave', onPointerLeave)
+  root.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true })
+  root.body.addEventListener('transitionrun', onTransitionRun, true)
+  root.body.addEventListener('transitionend', onTransitionEnd, true)
+  root.body.addEventListener('transitioncancel', onTransitionEnd, true)
+  root.body.addEventListener('animationstart', onTransitionRun, true)
+  root.body.addEventListener('animationend', onTransitionEnd, true)
+  root.body.addEventListener('animationcancel', onTransitionEnd, true)
+  root.addEventListener('visibilitychange', onVisibility)
+  root.addEventListener('scroll', onPageScroll, true)
+  view.addEventListener('resize', onResize)
+  reduced?.addEventListener('change', onReducedMotion)
+  enableWebGL()
+  schedule(WAKE_STATE | WAKE_GEOMETRY)
+
   return () => {
+    if (disposed) return
     disposed = true
-    clearAllMaps()
-    stopGPU()
-    if (timer) view.clearTimeout(timer)
-    resetLight()
+    clearFrame()
+    wakeReasons = 0
+    unsubscribe()
+    resizeObserver.disconnect()
     tree.disconnect()
-    appearance.disconnect()
-    resize.disconnect()
-    for (const [element, lens] of lenses) release(element, lens)
-    svg.remove()
-    if (engineAttribute === null) root.body.removeAttribute('data-asuka-liquid-engine')
-    else root.body.setAttribute('data-asuka-liquid-engine', engineAttribute)
-    root.removeEventListener('pointermove', move)
-    root.removeEventListener('pointerleave', clearLight)
-    reduced.removeEventListener('change', resetLight)
-    root.removeEventListener('visibilitychange', visibility)
-    view.removeEventListener('resize', schedule)
+    root.removeEventListener('pointermove', onPointerMove, true)
+    root.removeEventListener('pointercancel', onPointerLeave, true)
+    root.removeEventListener('pointerleave', onPointerLeave)
+    root.removeEventListener('pointerdown', onPointerDown, true)
+    root.body.removeEventListener('transitionrun', onTransitionRun, true)
+    root.body.removeEventListener('transitionend', onTransitionEnd, true)
+    root.body.removeEventListener('transitioncancel', onTransitionEnd, true)
+    root.body.removeEventListener('animationstart', onTransitionRun, true)
+    root.body.removeEventListener('animationend', onTransitionEnd, true)
+    root.body.removeEventListener('animationcancel', onTransitionEnd, true)
+    root.removeEventListener('visibilitychange', onVisibility)
+    root.removeEventListener('scroll', onPageScroll, true)
+    view.removeEventListener('resize', onResize)
+    reduced?.removeEventListener('change', onReducedMotion)
+    moving.clear()
+    restoreSurfaceMarkers()
+    ripples.clear()
+    renderer?.destroy(true)
+    renderer = undefined
+    if (originalEngineAttribute === null) root.body.removeAttribute('data-asuka-liquid-engine')
+    else root.body.setAttribute('data-asuka-liquid-engine', originalEngineAttribute)
   }
 }

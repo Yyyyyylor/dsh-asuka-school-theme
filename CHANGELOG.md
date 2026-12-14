@@ -9,7 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Adapted to DSH `0.2.3-alpha.4`, Cordis `4.2.0-alpha.3` and Schemastery `3.20.0-alpha.3` (DSH CLI requires Node.js `^24.22.3 || >=26.13.1`). React `19.3.1` remains external and is now supplied by DSH Web's immediate React provider.
+- Docked Session panels now share the sidebar's WebGL optics and follow the native fade. Overlay panels retain CSS frost.
+- Synchronized the right dock slide with grid layout and kept geometry sampling active through delayed transitions.
+- Split Plugins and Automation into independently refracted heading and body surfaces, retaining native scrolling and CSS fallback.
+- Removed the extra docked Session section fill, eased gutter compression during rightbar motion and aligned wallpaper sampling across the DockKit divider.
+- Restored Plugins and Automation tasks above the wallpaper, matched the compact Session panel and Settings controls to the glass palette, and kept native option lists opaque.
+- Rightbar fullscreen now preserves the docked tint and clips folded columns. Split panes exclude the inner edge from pointer film and shadow overlap.
+- Each WebGL surface now supports six simultaneous interfering click waves with FIFO eviction and independent expiration.
+- The active-chat composer combines live CSS `backdrop-filter` (so scrolling code blocks and replies shine through the glass) with a translucent WebGL optical shell (curved bevel speculars, Fresnel tint, pointer rainbow and interfering ripples). Messages, reasoning and tools use scene-tinted crystal CSS glass.
+- Scoped the Settings entrance to Settings. The native workspace picker and other shared dialogs open at their final size with one frosted surface.
+- Resolved active-chat width from the live grid track during rightbar retraction and measured glass after updating the Session gutter. Sidebar toggles no longer launch ripples as the dock moves away.
+
+- Replaced the per-pane WebGPU PNG-snapshot + SVG `feDisplacementMap` pipeline with a hybrid **WebGL 1 wallpaper-refraction + DOM frosted glass** architecture:
+  - Structural wallpaper-backed surfaces (left sidebar, conversation header, docked/fullscreen rightbar panes, and new-session hero composer) render on a single demand-driven viewport WebGL 1 canvas with circular convex bevels (`IOR 1.49`), true RGB chromatic dispersion, dual-side rim specular strips, inner caustics, Fresnel tinting, click capillary ripples, and pointer-following iridescent rainbow rims. `decorativeDetails: false` and reduced-motion preferences keep static WebGL refraction while attenuating/disabling ornament and motion; missing WebGL, `webglcontextlost`, disabled wallpaper, and Theme Off fall back immediately to CSS frosted glass or restore the native DSH appearance.
+  - Translucent menus, Settings and scrolling chat, tool and code cards retain CSS glass. The active composer combines live CSS `backdrop-filter` with a translucent WebGL optical shell patch inside the sticky card so scrolling replies and code blocks shine through.
+  - Removed `src/client/liquid-glass-gpu.ts` and development-only `@webgpu/types`.
+- Adapted to DSH `0.3.0-rc.2`, Cordis `4.2.0` and Schemastery `3.20.0` (DSH CLI requires Node.js `^24.22.3 || >=26.13.1`). React `19.3.1` remains external and is supplied by DSH Web's immediate React provider.
 - Explicitly marked the three fixed allowlist read-only WebP wallpaper routes as `auth: 'anonymous'` for `dsh-host-webserver@0.2.3-alpha.3`'s default-required route authorization policy.
 - Aligned `@deepseek-ai/dsh-client-ui-slots` type imports and locale augmentation with the upstream `/client` subpath.
 - Adjusted `.asuka-quick-row` layout for `0.2.3-alpha.3`'s grouped General Settings card (removed redundant `border-top` and stacked copy above the scene buttons to prevent narrow-column wrapping).
@@ -18,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Improved daytime readability of docked WebGL Session panel labels, activity counts, timestamps, and icons with deeper ink and scene-matched halos. The panel and its collapsible sections remain transparent.
 - Honor plugin reduced motion for the Session panel and its chat layout transitions while preserving the panel's native exit cleanup.
 - Honor read-only ConfigForms, report refused or failed writes in both settings views, and reconcile the affected controls and wallpaper previews without overwriting newer edits.
 - Submit queued writes one at a time so a later transport failure cannot roll back an earlier Host-confirmed setting.
@@ -31,9 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Performance
 
+- Eliminated per-pane Chromium SVG `feDisplacementMap` composition on the rightbar, sidebar, header, and hero composer by moving their optical refraction onto one scissored, demand-driven WebGL 1 viewport canvas with zero idle `requestAnimationFrame` work when stationary, and GPU multi-pass separable wallpaper blur rebuilt only on image/blur/viewport changes.
 - Moved plugin-level `data-asuka-school-reduce-motion='true'` CSS rules into a dedicated `<style>` element disabled during normal motion and toggled synchronously with the preference, eliminating inactive reduced-motion selector matching during right-sidebar transitions while keeping OS `prefers-reduced-motion` and exact cascade order intact.
-- Added a bounded LRU cache (24 entries) and in-flight deduplication for decoded optical lens maps in `src/client/liquid-glass.ts` (preserving independent per-surface `<filter>` nodes and clearing cached maps on theme off, GPU reset or disposal), avoiding redundant PNG renders and decodes on repeated A→B→A header/composer resizes.
-- Optimized CPU `createLensMap()` by pre-filling the neutral center and evaluating only the outer rim band, producing byte-for-byte identical output.
 - Reduced redundant layout reads in `src/client/rightbar-layout.ts` (one width read per frame per sync) and `src/client/dock-motion.ts` (read parent width only when the parent resizes; sample panes only in split mode).
 
 ## [3.3.1] - 2026-11-22

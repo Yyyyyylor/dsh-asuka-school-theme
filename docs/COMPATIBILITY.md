@@ -1,11 +1,201 @@
 # Compatibility
 
-The current unreleased source targets DSH `0.2.3-alpha.4` with Cordis
-`4.2.0-alpha.3` and Schemastery `3.20.0-alpha.3`. The DSH `0.2.3-alpha.4` CLI
+The current unreleased source targets DSH `0.3.0-rc.2` with Cordis
+`4.2.0` and Schemastery `3.20.0`. The DSH `0.3.0-rc.2` CLI
 requires Node.js `^24.22.3 || >=26.13.1` and the Web frontend runs React `19.3.1`.
 The workspace uses pnpm `11.19.0`. Published plugin `3.3.1` targets DSH
 `0.2.2-rc.5` (Cordis `4.1.0`, Schemastery `3.19.0`), and published plugin
 `3.3.0` targets DSH `0.2.1-rc.2`.
+
+## DSH 0.3.0-rc.2 adaptation (2026-12-14, unreleased)
+
+The Host configuration and anonymous route contract, Web lazy-CJS loader,
+eight package injections, four service injections, three additive slots and
+Session rename are compatible with this release. The Session panel still uses
+the native dock probe and narrow overlay, and now has collapsible sections,
+activity rows and count badges, and drag grips. Docked WebGL glass keeps those
+sections transparent; Morning and Noon use darker local labels and scene-matched
+glyph halos. The old Plugins entry in Settings is absent; use Sidebar → Plugins.
+The native cards and detail pages now also render `plugins.item.control`,
+without a change to Theme-Asuka's slots or the Plugins/Automation glass roots.
+
+- **Automated (Node.js `24.22.3`, pnpm `11.19.0`):** frozen install, build,
+  133 tests in 15 files, type/asset/contrast/package checks and 70-file pack dry run
+  passed. `pnpm audit` and `pnpm audit --prod` reported no known vulnerabilities
+  in the plugin workspace. The DSH development graph resolves `compression`
+  `1.8.2` and `ws` `8.23.0` without the old scoped overrides.
+- **Isolated Ubuntu Host:** installed the local unreleased `3.3.1` tarball into
+  a fresh `DSH_HOME` using CLI `0.3.0-rc.2`. All 65 runtime files matched
+  the repo and final tarball byte-for-byte. Anonymous HEAD and GET returned
+  `200` on all three allowlisted routes, with `image/webp`, `nosniff`, and
+  `public, max-age=31536000, immutable`. HEAD returned no body; GET matched
+  the installed source bytes (Morning 289,670; Noon 122,354; Night 63,076).
+  POST returned `405`, and GET on an unknown asset returned `404`.
+- **Ubuntu 24.04 / Headless Chrome `158.0.8127.36` (ANGLE SwiftShader):**
+  checked all three scenes at 100% wallpaper opacity. Docked Session labels,
+  chevrons, grips, and activity badges stayed readable with transparent panel
+  and section backgrounds and no panel/section mask or backdrop blur. The
+  A/B captures with `+0.08` tint alpha on the docked Session shader alone showed
+  softer wallpaper detail without a visible readability gain; the shared tint
+  was retained. Collapsing and reopening a native activity section preserved
+  its badge and grip. The 735px overlay used CSS frost.
+  Reviewed the top and bottom of a local streamed transcript, Plugins
+  Installed, Discover (no index configured), Detail, More and Add, and
+  Automation in every scene. The rightbar opened in wide, split and fullscreen
+  layouts and in 735px push and fullscreen layouts. In nine retract samples
+  at 0.22× animation playback, the header width and composer position did
+  not reverse, visible panes retained WebGL paint, and no glass frame was
+  requested during the settled 850ms sample. All 18 visible samples of the
+  workspace picker had the same bounds and paint from the first visible frame.
+  Reviewed General and Theme-Asuka Settings. Forced WebGL context loss switched
+  the Session panel to 20px CSS frost; Theme Off restored native appearance,
+  with no active wallpaper, canvas, or glass surface markers. The completed
+  runs reported zero console errors, React warnings, or page exceptions.
+  These checks used a loopback model fixture and native activities populated
+  by a test plugin; they did not exercise a live model service, a remote plugin
+  index, or desktop hardware GPU performance.
+
+## DSH 0.2.3-alpha.4 glass surfaces (2026-12-12, unreleased)
+
+`PluginsSettingsLink` closes Settings and routes to the same `[data-global-panel]`
+as Sidebar → Plugins. Automation tasks also uses this shell. `[data-plugin-body]`
+owns scrolling and `[data-plugin-bar]` owns the collapsing header. The separate
+`aside[data-session-panel]` docks in the chat gutter by default when space allows
+and uses an overlay otherwise. Its probe, pin preference and exit animation
+remain host-owned. DockKit places the two hosts in grid columns 1 and 3 around
+a zero-width divider; DOM order does not determine their visible sides.
+The rightbar's `TabLayout` explicitly accepts only one pane or two horizontal
+panes. Both split buttons report `data-dockkit-split-blocked="budget"` after
+the first split, even in fullscreen. Generic DockKit tree layouts are not the
+rightbar contract. Plugins uses `[data-plugin-bar] > header` for the actual
+paint height, ignoring measuring clones. Automation uses the schedule page's
+`_pageScroll` and `_pageHeading` CSS-module suffixes; recheck those on upgrade.
+The Experimental plugins (“More”) header precedes the scrollport. A contributed
+page instead puts `DetailTop` immediately before the `plugins.tab` slot inside
+the scrollport. Checked both layouts, including the Connectors add-server form,
+scrolling and Theme Off in Headless Chrome 158.
+
+- **Automated:** build, 126 tests across 15 files, type/asset/contrast/package
+  checks and the 68-file pack dry run passed.
+- **Isolated Host:** the installed tarball's client matched the build. All three
+  anonymous WebP routes returned `200` for GET/HEAD and `405` for POST.
+- **Ubuntu 24.04 / Headless Chrome 158, ANGLE SwiftShader:** reviewed both
+  Plugins paths, Discover search with a loopback index, Automation tasks,
+  Settings navigation and the docked Session aside in Noon/Night at 100%.
+  A local streaming fixture populated a real DSH session. Only the dock pane
+  retained its WebGL marker in wide and 735px fullscreen. The narrow drawer
+  opener no longer covered Start. Thirteen pointer samples across a split
+  showed no change in the sampled seam's RGB channel differences. Four active
+  clicks reached the shader together; no rAF was requested during an 800ms
+  idle sample after decay. Emulated OS reduced motion suppressed the waves.
+  No console errors, React warnings or page exceptions were observed.
+  This does not measure hardware GPU performance or an external model service.
+
+Follow-up on the same DSH version, Ubuntu 24.04 / Chrome 158 (SwiftShader):
+
+- With a pinned Session, the host's 1px probe stopped fitting mid-slide and
+  the chat inset fell from about 300px to zero. Extended-duration grid traces
+  at 1440×900, 1600×900 and 1280×800 (collapsed left rail for docking) showed
+  the composer following the corrected gutter without reversing. This checks
+  geometry, not desktop GPU smoothness. At 1280 with the full left sidebar,
+  the native probe does not fit even before opening the rightbar.
+- `aside[data-session-panel='docked']` used the shared shader in Morning,
+  Noon and Night at 100% wallpaper opacity. Native entry/exit opacity was
+  sampled along with position. The 920px overlay and forced WebGL context
+  loss used CSS glass; widening and restoring the context restored refraction.
+- Chrome reported `ActiveTransformAnimation` on the original dock cell,
+  separate from the layout grid and canvas. The WebGL push slide now uses
+  relative `left` with the grid's 300ms easing. At 1440×900 and 735×900 the
+  cold/warm open and close samples were monotonic, with constant pane widths
+  (628px and 310.75px), no visible CSS fallback, and a draw on every sampled
+  moving frame. Rounded DOM and shader coordinates differed by at most 0.01px.
+  No rAF was requested during an 850ms idle sample. Mid-slide screenshots
+  used slowed playback; software rendering can skip frames.
+- Reviewed Plugins, collapsed sticky header, plugin detail, Add plugin,
+  Discover search (empty loopback index) and Automation tasks in all three
+  scenes at 100%. No console errors, React warnings or page exceptions observed.
+
+Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
+(2026-12-14, unreleased):
+
+- **Automated:** `pnpm build`, **131 tests across 15 files**, `pnpm check`,
+  `pnpm pack:check` (70 files) and `git diff --check` passed.
+- **Isolated Host:** freshly installed local `3.3.1` tarball into an isolated
+  `DSH_HOME`; installed `lib/client.js` SHA-256 matched the build, all three
+  anonymous WebP routes returned `HEAD`/`GET 200` (`image/webp`, `nosniff`,
+  `public, max-age=31536000, immutable`) and `POST 405`, and an unknown asset
+  returned `404`.
+- **Ubuntu 24.04 / Headless Chrome 158, ANGLE SwiftShader:**
+  - Separated native modals (`overlay-glass-styles.ts`) from the Settings
+    entrance (`[data-shortcut-modal='settings']`). Opening trace on **Select
+    Workspace Directory** confirmed `animation: none`, `transform: none`,
+    `backdrop-filter: none` on the mask, and identical bounds (`680×500`) from
+    the first painted frame; visually reviewed Workspace Picker, Add plugin,
+    Automation, Settings and context/popover menus across Morning/Noon/Night at
+    100% wallpaper opacity.
+  - Promoted the sticky active-chat composer to hybrid live-DOM glass: `::before`
+    keeps GPU `backdrop-filter: blur(10px) saturate(1.42)` so live scrolling code
+    blocks and assistant replies shine through, while the local
+    `<canvas data-asuka-composer-paint>` patch renders the shared WebGL shader
+    in translucent premultiplied `uLiveBackdrop` mode (curved bevel, specular
+    rim, pointer rainbow, 6-wave ripples, pixel-exact multiline resize
+    `102px → 190px`); verified live code blocks & prose visible behind the typed
+    composer and intact `+` menu sampling in Morning, Noon and Night at 100%,
+    plus crystal CSS glass on prompt/reply/reasoning/tool cards, sticky code
+    banner (`bannerDriftX: 0`), WebGL context loss fallback, and Theme Off full
+    cleanup (`0` markers, `0` canvases).
+  - Across all 10 rightbar click-to-retract traces (`1440×900` pinned/unpinned,
+    `1600×900`, `1280×800` full sidebar & collapsed rail × 1 and 2 panes,
+    including `0.25x` slowed traces), measured `0px` header reversal, `0px`
+    composer reversal (down from `13–16px` pre-fix) and `0` CSS/WebGL flashes,
+    with `0` console errors, React warnings or page exceptions.
+  - **Boundaries:** Verified in Headless Chrome SwiftShader without a physical
+    desktop compositor; desktop hardware GPU frame smoothness and live remote
+    model streaming remain outside this run.
+
+## Hybrid WebGL liquid glass (2026-12-11, unreleased)
+
+- Replaced the WebGPU PNG-snapshot + SVG `feDisplacementMap` optics path with a
+  single demand-driven WebGL 1 viewport canvas (`#asuka-school-liquid-canvas`,
+  `z-index: 1` immediately after `#asuka-school-wallpaper-root`) for the
+  wallpaper-backed structural surfaces (left sidebar, conversation header,
+  rightbar dock panes and new-session hero composer). Active-chat composer,
+  translucent menus, Settings modal and chat/tool/code cards retain lightweight
+  CSS frosted glass. Removed `src/client/liquid-glass-gpu.ts` and
+  `@webgpu/types`.
+- **Automated**: `pnpm build`, `pnpm test` (**15 files / 105 tests**, covering
+  surface classification, bevel/cover/clip/tint math, shader contracts,
+  demand-driven scheduler coalescing & zero-idle stop, ripple decay, hidden-tab
+  suspension, reduced-motion, `webglcontextlost`/`restored` fallback and full
+  disposal), `pnpm check`, `pnpm pack:check` (68 files) and `git diff --check`
+  passed.
+- **Isolated Host smoke**: Installed the local tarball into a fresh Linux
+  `DSH_HOME` via DSH `0.2.3-alpha.4` on Node `24.22.3`; all three allowlisted
+  WebP routes returned anonymous `HEAD`/`GET` `200` (`image/webp`, `nosniff`)
+  and `POST` `405`.
+- **Real browser (Ubuntu Headless Chrome 158, ANGLE SwiftShader WebGL 1)**:
+  - **0 console errors, 0 React warnings, 0 uncaught exceptions** (in-page
+    `gl.getError()` polling was not instrumented).
+  - Confirmed `data-asuka-liquid-engine="webgl"`, `#asuka-school-liquid-canvas`
+    mounted directly after `#asuka-school-wallpaper-root`, `4` painted
+    `data-asuka-liquid-surface="webgl"` markers and **`0` SVG displacement
+    filters**.
+  - Visually verified screenshots of Morning/Noon/Night at 100% opacity,
+    Settings General card at 12% opacity, Night 16px GPU separable blur,
+    pointer-following iridescent rainbow rim on the hero composer edge,
+    mid-wave click capillary ripple (`24` rAF frames during decay, then **`0`
+    idle rAFs**), desktop rightbar open & wide fullscreen (no content bleed),
+    narrow `735×860` push (`docWidth === 735`), synthetic `webglcontextlost`
+    CSS frosted fallback + `webglcontextrestored` recovery, and Theme Off full
+    cleanup (`canvasPresent: false`, `0` surface markers).
+  - Across 4 desktop rightbar open/close toggles at `1440×900`, Chrome timeline
+    averages dropped to `UpdateLayoutTree: 51.59ms`, `Layout: 9.10ms`, and
+    `Paint: 11.09ms` per toggle (down from `43–54ms` Paint under the prior SVG
+    displacement path), with **`0` idle rAFs** after settle.
+- **Boundaries**: Verified in Ubuntu Headless Chrome 158 using ANGLE
+  SwiftShader software WebGL without a physical desktop compositor; foreground
+  hardware GPU frame times, live model streaming, session-title IME, OS
+  `prefers-reduced-motion` emulation and WSL2 were not re-measured in this run.
 
 ## 0.2.3-alpha.4 adaptation (2026-12-08, unreleased)
 

@@ -1,17 +1,21 @@
 # DSH Store review / 商店审查说明
 
-## Unreleased `0.2.3-alpha.4` adaptation / 未发布 `0.2.3-alpha.4` 适配说明
+## Unreleased `0.3.0-rc.2` adaptation / 未发布 `0.3.0-rc.2` 适配说明
 
-当前开发分支目标为 DSH `0.2.3-alpha.4` / Cordis `4.2.0-alpha.3`。唯一直接运行依赖为
-`@deepseek-ai/schemastery@3.20.0-alpha.3`，传递声明为 `@deepseek-ai/cosmokit@~1.10.0-alpha.3`
-和 `@standard-schema/spec@^1.1.0`，lockfile 解析为 `1.10.0-alpha.3` / `1.1.0`。
-`dsh-host-webserver@0.2.3-alpha.4` 仍默认要求路由鉴权，三条固定 allowlist
+当前开发分支目标为 DSH `0.3.0-rc.2` / Cordis `4.2.0`。唯一直接运行依赖为
+`@deepseek-ai/schemastery@3.20.0`，传递声明为 `@deepseek-ai/cosmokit@~1.10.0`
+和 `@standard-schema/spec@^1.1.0`，lockfile 解析为 `1.10.0` / `1.1.0`。
+`dsh-host-webserver@0.3.0-rc.2` 仍默认要求路由鉴权，三条固定 allowlist
 只读壁纸路由显式声明 `auth: 'anonymous'`（与宿主静态资源路由一致），仍仅允许 GET/HEAD 并返回
 WebP MIME、`immutable` 缓存与 `nosniff`，不读取或暴露任何用户数据。路由从同一文件句柄检查并读取
 资源；HEAD、客户端断连及读取失败均关闭句柄。Host entry、Client factory、设置写入范围与权限边界均
-沿用先前版本；客户端在表单只读时不会提交。
+沿用先前版本；客户端在表单只读时不会提交。客户端光学改为在单个插件自有 WebGL 1 canvas 中按需合成
+公开壁纸与结构玻璃面（左栏、顶栏、右栏与 Hero 输入框），不请求屏幕捕获权限、不读取实时 DOM 像素，
+并已移除开发依赖 `@webgpu/types` 与旧 WebGPU/SVG 贴图链路；WebGL 不可用、context lost、壁纸关闭
+或主题关闭时立即回退 DOM/CSS 毛玻璃，卸载时销毁全部 GL 资源与观察器，无新增运行依赖或外部请求。
 
-2026-12-08 本仓库 `pnpm audit`（包括开发依赖）与 `pnpm audit --prod` 均未返回已知公告。
+2026-12-14 本仓库 `pnpm audit`（包括开发依赖）与 `pnpm audit --prod` 均未返回已知公告。
+DSH 的 `compression` / `ws` 分别解析到 `1.8.2` / `8.23.0`，已移除旧版指向这两项的 override。
 打包不包含工作区 override 或 DSH 测试包；外部 DSH 安装的依赖版本由其宿主决定，
 仓库审计不证明其他 DSH 安装的依赖状态，也不替代独立供应链审查。
 

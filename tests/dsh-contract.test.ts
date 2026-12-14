@@ -31,7 +31,24 @@ function readAsset(url: string): Promise<{ status: number | undefined, type: str
   })
 }
 
-describe('DSH 0.2.3-alpha.4 contracts', () => {
+describe('DSH 0.3.0-rc.2 contracts', () => {
+  it('keeps the compatibility declaration and the host-provided package versions aligned', async () => {
+    const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
+    const target = '0.3.0-rc.2'
+    const dshPeers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
+    expect(manifest.dsh.compatibility.dshReleases).toEqual({ [target]: 'compatible' })
+    expect(dshPeers).toHaveLength(13)
+    for (const [name, version] of dshPeers) {
+      expect(version, name).toBe(target)
+      expect(manifest.devDependencies[name], name).toBe(target)
+      expect(manifest.peerDependenciesMeta[name].optional, name).toBe(true)
+    }
+    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.2.0')
+    expect(manifest.devDependencies['@deepseek-ai/cordis']).toBe('4.2.0')
+    expect(manifest.dependencies['@deepseek-ai/schemastery']).toBe('3.20.0')
+    expect(manifest.devDependencies.react).toBe('19.3.1')
+  })
+
   it('exports a fully live Config with defaults and validates the actual Cordis schema contract', () => {
     expect(typeof SettingsForms.prototype.configure).toBe('function')
     expect(plugin.Config.meta.volatile).toBe(true)
@@ -66,7 +83,7 @@ describe('DSH 0.2.3-alpha.4 contracts', () => {
   })
 
   it('materializes the built lazy-CJS bundle using host-provided modules', async () => {
-    // Alpha.4 seeds dsh-client-store in the Web frontend; the immediate
+    // DSH seeds dsh-client-store in the Web frontend; the immediate
     // dsh-client-ui-react entry supplies both React imports via `provides`.
     const hostModules: Record<string, unknown> = { react: React, 'react/jsx-runtime': jsxRuntime, '@deepseek-ai/dsh-client-store': clientStore }
     let loaded: { id: string, factory: (require: (id: string) => unknown) => { apply: unknown } } | undefined

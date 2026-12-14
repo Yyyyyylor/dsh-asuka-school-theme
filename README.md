@@ -16,12 +16,12 @@ time of day.
 
 ## Compatibility
 
-- DSH: `0.2.3-alpha.4` on the current source branch (unreleased); `0.2.2-rc.5` for published `3.3.1`; `0.2.1-rc.2` for published `3.3.0`
-- Cordis: `4.2.0-alpha.3` on the current source branch (`4.1.0` for `3.3.1`)
-- Node.js: `^24.22.3 || >=26.13.1` to run the DSH `0.2.3-alpha.4` CLI (`>=24.9.0` for `0.2.2-rc.5`)
+- DSH: `0.3.0-rc.2` on the current source branch (unreleased); `0.2.2-rc.5` for published `3.3.1`; `0.2.1-rc.2` for published `3.3.0`
+- Cordis: `4.2.0` on the current source branch (`4.1.0` for published `3.3.1`)
+- Node.js: `^24.22.3 || >=26.13.1` to run the DSH `0.3.0-rc.2` CLI (`>=24.9.0` for `0.2.2-rc.5`)
 - Target: Ubuntu / WSL2 Ubuntu with DSH Web and Linux Chrome
 
-The unreleased `0.2.3-alpha.4` work was checked using an isolated Ubuntu DSH Web
+The unreleased `0.3.0-rc.2` work was checked using an isolated Ubuntu DSH Web
 profile and Headless Chrome 158. The published `3.3.1` runtime was checked
 separately on Windows. See [COMPATIBILITY.md](docs/COMPATIBILITY.md) for the
 coverage and limits of each run.
@@ -74,30 +74,50 @@ This requires Git to be available on the host. Pin the tag instead of using
 
 ## Use
 
-The plugin uses WebGPU to render rounded lens refraction maps,
-Fresnel/specular light and a restrained caustic rim. SVG backdrop filters then
-sample the live page behind each surface, including DOM text; no wallpaper
-copy, screen recording or DOM rasterization library is used. The GPU canvas
-contains optical data, not the page image. Maps update on geometry changes,
-not in a continuous frame loop. Missing WebGPU, device loss or initialization
-failure retains the existing SVG optics; unsupported backdrop engines retain
-frosted glass. WebGPU requires a secure context (HTTPS or localhost).
+On the current unreleased branch, the plugin uses a single demand-driven WebGL 1
+viewport canvas to render circular-bevel liquid-glass refraction (`IOR 1.49`),
+RGB chromatic dispersion, dual-side specular rim strips, inner caustics,
+Fresnel tinting, pointer-following iridescent rainbow rims and click capillary
+ripples for wallpaper-backed structural surfaces (left sidebar, conversation
+header, docked Session panel, docked/fullscreen rightbar panes, Plugins and
+Automation headings and bodies, and the new-session composer).
+In active chats, the sticky composer uses a live CSS `backdrop-filter` so
+scrolling replies and code blocks remain visible through the glass. Its local
+WebGL canvas adds a translucent premultiplied optical shell in `uLiveBackdrop`
+mode: curved bevel highlights, Fresnel tint, a subtle color fringe at the edge,
+pointer-following rainbow highlights, and up to six overlapping click ripples.
+The renderer reuses decoded public wallpapers and schedules frames only on
+demand. Menus, Settings, and scrolling message, reasoning, tool and code cards
+use CSS glass.
+Unavailable WebGL, `webglcontextlost`, disabled wallpaper or Theme Off
+immediately falls back to CSS frosted glass or restores the native DSH
+appearance. (Published `3.3.1` / `3.3.0` releases used the earlier WebGPU
+optical-map + SVG backdrop path.)
 
-Rounded background refraction applies to the composer,
-sidebar, header, menus and Settings on Chromium, with a curved highlight rim
-and subtle dispersion on compact controls. Settings uses a stronger 48px
-background blur while keeping its translucent tint and rim highlights.
-Other engines retain frosted glass.
-On narrow windows, the right sidebar shares the available width with the main
-content instead of automatically covering it; its fullscreen button remains available.
-Its button glyph, tooltip and keyboard shortcut follow the displayed layout;
-exiting fullscreen returns to the shared width while keeping the sidebar open.
-Fullscreen entry and exit animate the sidebar and main area together, with one
-glass rim and stable conversation content during the transition.
-Pointer highlights respond softly near the rim and fade when the pointer leaves.
-Both reduced-motion preferences stop pointer-following highlights. This is a
-Web effect inspired by Liquid Glass; it does not use Apple's native material.
-See [the implementation and verification limits](docs/LIQUID-GLASS.md).
+Up to six clicks per surface produce overlapping waves; the oldest wave drops
+out on the seventh click. Split panes keep the divider free of rainbow light,
+and fullscreen uses the same tint as the docked view. The right sidebar slides
+with the conversation grid, and the chat width follows the live track during
+retraction. The compact Session panel uses deeper ink and subtle glyph halos
+in Morning and Noon while docked, without adding a fill. It switches to CSS
+frost when it overlaps chat. The pinned gutter contracts with the grid. Plugins and
+Automation tasks have separate glass bars and scrollable bodies with translucent
+cards and local light/dark text colors. Split panes share wallpaper coordinates
+at the divider.
+
+Settings uses a 48px background blur with translucent tint and rim highlights.
+The workspace picker opens at its final bounds with a single frosted layer.
+On narrow windows, the right sidebar shares the available
+width with the main content instead of automatically covering it; its fullscreen
+button remains available. Its button glyph, tooltip and keyboard shortcut follow
+the displayed layout; exiting fullscreen returns to the shared width while
+keeping the sidebar open. Fullscreen entry and exit animate the sidebar and main
+area together, with one glass rim and stable conversation content during the
+transition. Both plugin and system reduced-motion preferences stop pointer
+iridescence, click ripples, crossfade motion and layout transitions while
+retaining static refraction. This is a Web effect inspired by Liquid Glass; it
+does not use Apple's native material. See
+[the implementation and verification limits](docs/LIQUID-GLASS.md).
 
 - Open **Settings → General → Theme-Asuka** for the quick Off / On the Way to
   School / Noon Classroom / Tokyo-3 Night scene switch.
@@ -107,11 +127,9 @@ See [the implementation and verification limits](docs/LIQUID-GLASS.md).
   both settings views and the palette follow the clock even with wallpaper
   disabled. When enabled, the wallpaper crossfades at each boundary.
   Click the selected scene again to retry its wallpaper if the image did not load.
-- In the unreleased DSH `0.2.3-alpha.4` build, both settings views disable
+- In the unreleased DSH `0.3.0-rc.2` build, both settings views disable
   editing when DSH marks the form read-only. If saving fails, they report the
   failure and restore the affected values and wallpaper previews from DSH.
-- New-session and active-conversation composer cards share the same lighter,
-  scene-aware liquid-glass surface, keeping more of the wallpaper visible.
 - Assistant replies, reasoning, tool calls/output and errors share the message
   glass material and remain readable above 100% wallpaper opacity.
 - Presented file cards and model submenus use matching rounded glass; file
@@ -166,7 +184,7 @@ The Host reads only the three package-owned images and serves fixed GET/HEAD
 routes on the existing DSH Web server. The browser uses same-origin DSH
 transport for images, settings and explicit session-title edits. No third-party
 service, data upload, telemetry, credentials or subprocess is used. The runtime
-dependency is pinned Schemastery `3.20.0-alpha.3`; DSH/Cordis are host-provided optional
+dependency is pinned Schemastery `3.20.0`; DSH/Cordis are host-provided optional
 peers, not additional runtime installations. There are no installation lifecycle
 scripts. See [Store review](STORE-REVIEW.md) for dependency, permission and
 failure boundaries. Independent supply-chain review and Store automatic

@@ -26,7 +26,7 @@ entry-owned profile forms; `settings.configure({ auto: false })` suppresses
 the generated page because this plugin supplies its own section. The unchanged
 entry ID lets DSH migrate the old settings document. Client `configForms.get`
 provides shared, revision-fenced writes; scene selection and reset are atomic.
-On `0.2.3-alpha.4`, a ready ConfigForm can still be read-only. The controller
+On `0.3.0-rc.2`, a ready ConfigForm can still be read-only. The controller
 checks writability before queueing and sending, handles refusal and transport
 failure, and overlays pending edits on the last accepted Host snapshot. It
 submits one write at a time: DSH only publishes the latest queued ConfigForm
@@ -106,14 +106,20 @@ by the host; the adapter restores only label values it still owns.
 
 ## Appearance isolation
 
-The 3.3.0 rounded-refraction enhancement is a separate Cordis effect in
-`liquid-glass.ts`. It observes activation from the existing presenter, discovers
-major paint surfaces, and owns per-surface SVG lens resources and passive
-pointer highlights. It adds no settings synchronizer or Host/API service.
-Filtering stays on background siblings, including the Settings background;
-Off/disposal restores markers and inline filter properties and releases maps.
-Resize settling, decode fences, engine fallback and resource budgets are
-documented in [LIQUID-GLASS.md](LIQUID-GLASS.md).
+The rounded-refraction enhancement is a separate Cordis effect in
+`liquid-glass.ts`. It consumes decoded wallpaper state published by the existing
+wallpaper runtime and renders wallpaper refraction on structural surfaces,
+including the new-session composer. The sticky active-chat composer keeps a
+live CSS `backdrop-filter` so scrolling replies and code blocks show through.
+Its local canvas adds a translucent premultiplied WebGL shell in `uLiveBackdrop`
+mode, with curved bevel highlights, Fresnel tint, a subtle edge color fringe,
+pointer rainbow, and up to six interfering click ripples. Reading surfaces use
+CSS glass. The effect adds no settings synchronizer or Host/API service. The
+body capability marker suppresses only the
+structural CSS background layer while WebGL is ready; context loss, disabled
+wallpaper, Theme Off and disposal restore CSS glass. The owned canvas, textures,
+framebuffers, listeners, observers and scheduled frames are released with the
+effect. See [LIQUID-GLASS.md](LIQUID-GLASS.md) for the renderer contract.
 
 The controller does not persist changes to DSH's Light / Dark / System preference.
 The existing presenter applies inline body tokens, the dark-theme attribute, and

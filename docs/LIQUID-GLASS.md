@@ -1,181 +1,124 @@
-# Liquid Glass development implementation
+# Liquid Glass implementation
 
-Version `3.3.0` includes these optics and the DSH `0.2.1-rc.2` adaptation.
-Install the prebuilt GitHub Release asset or build the fixed source tag. This is a Web approximation of
-rounded glass, not Apple's native Liquid Glass material.
+The unreleased `3.3.1` source targets DSH `0.3.0-rc.2`. This is an opt-in Web
+rendering enhancement to the existing theme, not Apple's native Liquid Glass.
 
-## WebGPU optics (2026-10-18, included in 3.3.0)
+## Surface split
 
-The visual targets come from Apple's [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/):
-curved lensing, geometry-dependent highlights, separation from underlying content,
-and readable controls. The native material also adapts shadows/tint to content
-and morphs between controls. This implementation does not reproduce that whole
-system or claim 100% equivalence.
+`liquid-glass.ts` installs a demand-driven WebGL 1 renderer only while the theme
+and a decoded wallpaper are active. It marks the left sidebar shell, conversation
+header, docked Session aside, right DockKit panes/empty pane, Plugins and
+Automation headings and scrollports, and both Hero and active-chat composers with
+`data-asuka-liquid-surface="webgl"`. On painted surfaces, CSS suppresses the
+duplicate frost, makes the border color transparent and removes the outer box
+shadow while retaining the 1px border box and radius. A missing WebGL context,
+context loss, Theme Off, or disabled
+wallpaper removes the marker and restores the original CSS frost.
 
-The [WebGPU source contract](https://www.w3.org/TR/2026/CRD-webgpu-20260109/#dictdef-gpucopyexternalimagesourceinfo)
-accepts images, video and canvases, not arbitrary HTML elements or the compositor's
-backdrop. A standalone WebGPU canvas cannot directly refract all live DOM. Copying
-the wallpaper would miss overlapping text/controls. Screen capture would add a
-permission prompt and capture feedback; DOM rasterizers would introduce incomplete
-snapshots and dependencies. Neither is used here.
+The active-chat composer sits inside the sticky bottom seat of the conversation
+scrollport above live scrolling replies and code blocks. Because WebGL cannot
+read live DOM pixels, its `::before` layer keeps GPU-composited CSS
+`backdrop-filter: blur(10px) saturate(1.42)` so code blocks and replies shine
+through in real time, while the local `<canvas data-asuka-composer-paint>` patch
+renders the shared shader in translucent premultiplied `uLiveBackdrop` mode
+(curved bevel speculars, Fresnel tint, pointer rainbow and interfering ripples).
+A size change refreshes the patch before paint. Translucent menus, Settings,
+moving chat cards (including reasoning and tools), code blocks and
+presented-file cards use CSS. The renderer samples only the plugin's decoded
+wallpapers; no live DOM pixels or screen capture are used in WebGL.
 
-Instead, `liquid-glass-gpu.ts` renders optical data with a real WebGPU render
-pipeline. A rounded-rectangle distance field supplies the outward normal; a
-smooth convex shoulder and WGSL `refract` at IOR 1.46 generate signed displacement.
-R/G encode that displacement; B encodes Fresnel, specular and restrained caustic
-light. This is an artistic single-interface lens model, not spectral ray tracing.
-The live background remains browser-owned: the existing SVG `feDisplacementMap`
-uses this map to bend the Backdrop Root Image; a screen blend adds the GPU light.
-Compact controls retain restrained RGB dispersion. Scene tint, labels and pointer
-highlights retain their existing tokens and CSS behavior.
+## Wallpaper canvas and optics
 
-The canvas contains geometry only. It exports a PNG snapshot in the render task,
-before the [WebGPU canvas texture expires](https://gpuweb.github.io/gpuweb/#automatic-expiry),
-then validates the scoped GPU commands and decodes the image before installation.
-No page image reaches JavaScript. Actual sampling is limited to the CSS Backdrop
-Root (including its clipping/stacking rules), not every DOM node or OS window.
-This is a WebGPU optical-map + SVG compositor implementation, not a pure WebGPU
-framebuffer renderer. Optical highlights are geometry-based; adaptive native
-content analysis, control fusion, elastic morphing and environment lighting are
-still absent. No performance improvement over the CPU fallback is claimed.
+`#asuka-school-wallpaper-root` remains the wallpaper authority, preserving its
+decode-before-commit, preload, retry and 560ms CSS crossfade. One owned
+`#asuka-school-liquid-canvas` is mounted immediately after it at z-index 1, with
+pointer events disabled and no CSS filter or transform. The theme raises global
+panels and the conversation hero above both layers at `z-index: 2`.
+`wallpaper/optics-state.ts` publishes the
+committed `HTMLImageElement` references and scene parameters without another
+network request or image decode; `controller.ts` remains the settings authority.
 
-- One device, uniform buffer and offscreen canvas are shared across at most 12
-  surfaces. Snapshots are serialized; DPR is capped at 2 and the longest map side
-  at 1024 pixels. The previous map stays visible until its replacement decodes.
-- Geometry/viewport changes regenerate maps after the existing 100ms debounce;
-  browser composition samples scrolling/live content using those maps without a
-  JavaScript GPU frame loop. Hidden pages defer regeneration and clear pointer
-  work; visibility restoration rechecks geometry. Both reduced-motion preferences
-  keep static optics but stop the existing nonessential motion/highlights.
-- GPU initialization is lazy per theme-enable cycle. Insecure contexts, absent
-  adapters, shader/device creation failure, validation failure and device loss
-  fall back to the existing CPU map + SVG path. Unsupported backdrop engines
-  retain frosted glass. There is no automatic retry loop; Off/On retries.
-- Off/disposal destroys GPU resources and invalidates queued/late results;
-  surface identity, dimensions and renderer epochs fence map/decode races.
-  Each installed surface exposes `data-asuka-liquid-renderer="webgpu"` only
-  after its GPU map has decoded; fallback maps expose `svg`. These attributes
-  are diagnostics, not configuration or a public host API.
-- No host DOM replacement, new clipping/containing block, new setting, runtime
-  dependency, external request or screen-capture permission is introduced.
-  `@webgpu/types` is a development-only type package.
+`liquid-glass-shaders.ts` contains WebGL 1 GLSL for cover-positioned wallpaper
+preprocessing, the scene mask/filter, separable Gaussian blur and glass optics.
+The glass shader uses a rounded-rectangle signed-distance field, a capped circular
+bevel, Snell refraction, subtle center magnification, RGB dispersion, Fresnel/rim
+lighting, interfering capillary waves and pointer film. Wallpaper
+textures are preprocessed only when image, blur, viewport or optical profile
+changes. The glass pass composites the wallpaper over a scene base color, applies
+the configured wallpaper opacity and scene-adaptive tint, and clips each surface
+with a viewport/column scissor rectangle. Fullscreen changes geometry only.
+DockKit's first and third grid tracks share one rounded device-pixel boundary:
+neither shadow crosses it, and film fades out before the internal bevel.
+Horizontal bend, dispersion and magnification taper to zero at the shared
+track. This keeps a portrait from skipping a strip of pixels at the seam.
+Pointer capture listeners clear the light on the divider or outside a surface.
+Sidebar toggles are also excluded: activating one slides the pane without
+starting a ripple on its outgoing rim.
 
-Windows Codex in-app browser verified actual WebGPU maps (neutral center and
-opposite signed edge displacement), live DOM stripe/text refraction, real device
-destruction fallback, simulated adapter unavailability, Off/On and teardown.
-An isolated DSH `0.2.1-rc.2` loaded GPU maps on sidebar/header/composer/dock,
-menus and Settings. See [COMPATIBILITY.md](COMPATIBILITY.md) for the bounded
-integration evidence. Neither Apple native comparison nor a new Ubuntu run was
-performed. The implementation below describes the retained CPU/SVG baseline.
+Each surface keeps a FIFO of at most six clicks. `uRipples[6]` stores viewport
+origins, age in seconds (`-1` when inactive) and amplitude. Signed radial
+displacements and crest brightness add before soft limiting, so opposing waves
+cancel. Each click expires independently after 1.4 seconds or below 3% amplitude.
+Only `aside[data-session-panel='docked']` samples the wallpaper. Its scissor
+intersects the conversation scrollport, main column and viewport. During the
+native 160ms animation the shader scales premultiplied glass and shadow by
+the aside's computed opacity. Overlay mode uses CSS frost over live messages.
+When the dock probe loses room DSH removes the aside without its manual exit
+animation. The theme bounds the pinned chat inset by the live column's free
+width and samples the gutter fade as well as manual fades. Painted sections
+have no additional colored backing. In Morning and Noon only, darker local
+label aliases and warm or cool glyph halos raise text, badges, and icons above
+the high-contrast wallpaper at the edge. The shader uses the same structural
+tint as the sidebar and header. While the renderer is active, a newly
+remounted docked aside reserves layout but waits for its first painted marker
+before showing text, preventing one frame of fallback blur.
+The active conversation uses the grid's current width to resolve its adaptive
+chat width. The renderer measures DOM rectangles after updating the reserve,
+so the card and remounting aside use their painted positions.
 
-## Renderer and Desktop evidence
+Global pages use the sticky heading's painted height and the full native
+scrollport width. The two draws leave the floating gap open to the wallpaper.
+Rows passing behind the heading are clipped, not covered by another frosted
+sheet. Local labels, extra shader tint and translucent cards protect contrast.
+The non-interactive 38px frost remains the fallback. Settings uses local card,
+editor and control aliases, keeping native option palettes opaque.
+The shared native Modal, used by the workspace picker and other dialogs, has a
+steady mask and a single background paint layer. The Settings shell's entrance
+and deeper blur are scoped to its own host marker.
 
-The official [DSH Desktop README at dsh-v0.2.0-rc.2](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.2/apps/desktop/README.md)
-describes an Electron shell loading the packaged Web UI through `dsh-app://app/`.
-Its [package manifest](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.2/apps/desktop/package.json)
-declares Electron `^44.0.0`; the [same-tag lockfile](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.2/pnpm-lock.yaml)
-locks `44.0.0`. The [Electron release mapping](https://releases.electronjs.org/release/v44.0.0)
-lists Chromium `152.0.7977.54`. This does not prove the version of a user's
-installed Desktop binary or imply faster rendering than Web.
+## Scheduling and lifecycle
 
-Desktop's [main window implementation](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.0-rc.2/apps/desktop/src/main.ts)
-uses macOS sidebar vibrancy. It supplies no native Liquid Glass interface to
-this plugin. The Welcome window's material is separate from Web surfaces.
+There is no permanent animation-frame loop. A single coalesced frame is scheduled
+for a state/geometry change, pointer sample, active click ripple, transition or
+wallpaper crossfade. Ripple work stops after its 1.4s decay window; crossfade work
+stops at 560ms. Geometry is read before the GL draw phase. Resize/structural
+observers, transition listeners, visibility handling, media preference and all
+resources are released on disposal. Hidden documents suspend and reconcile once
+when visible again.
 
-Chromium's [SVG backdrop WPT](https://chromium.googlesource.com/external/w3c/web-platform-tests/+/master/css/filter-effects/backdrop-filter-svg.html)
-covers a same-document filter reference. [Filter Effects Level 2](https://drafts.csswg.org/filter-effects-2/#BackdropFilterProperty)
-defines filtering of the Backdrop Root Image and border-box/radius clipping.
-These justify trying SVG displacement; target GPU correctness still needs a
-render check. `CSS.supports()` proves syntax support only. The enhancement uses
-a Chromium user-agent gate plus that check, not a cross-browser promise.
+With WebGL active, push and adapted narrow dock cells transition relative
+`left` on the layout timeline with the grid, using the host's inherited slide
+distance and starting style. Wide native fullscreen still waits for `transform`.
+Two identical geometry samples do not end tracking while a relevant native
+transition or Session animation is running. Detached targets are discarded.
 
-## Implementation
+Plugin or OS reduced motion disables pointer film, ripple, wallpaper crossfade
+animation and continuous geometry tracking. `decorativeDetails: false` retains
+refraction and restrained dispersion while lowering specular/rainbow strength and
+ripple amplitude. Context loss immediately restores CSS glass; context restoration
+recreates the renderer from the wallpaper bridge's retained decoded images.
 
-- `liquid-glass.ts` installs one owned, non-interactive SVG defs container.
-  Each major surface with a nonzero layout box gets a rounded displacement map:
-  red and green encode the inward normal, the center is neutral, and a smooth
-  shoulder concentrates bending within a 6–18px rim. It samples actual page
-  pixels via SVG `feDisplacementMap`; it does not copy or rescale the wallpaper.
-- Maps match each surface's current dimensions and radius, with a maximum
-  512px raster side. At most 12 surfaces are retained. Large panes use one
-  displacement pass; compact composer/header/menu surfaces below 220,000 square
-  CSS pixels split RGB sampling by less than one pixel of displacement scale.
-  This is restrained dispersion, not full spectral optics.
-- The existing non-interactive `::before` layers and native MenuSurface material
-  child receive the filter. Composer, sidebar/header/dock content and Settings
-  keep `backdrop-filter: none`; no new transform or overflow changes their fixed
-  menus, tooltip positioning, scrollports or sticky code.
-- The input-trigger menu retains its native `::after` bottom scroll fade. Its
-  full-height glass rim lives on the material child's `::after`, so the native
-  16px hint cannot constrain the rim into a bright stripe inside the menu.
-  Both reduced-motion preferences and decorative-detail dimming cover this rim.
-- A lifecycle-owned `data-asuka-liquid-engine` capability marker lets supported
-  menus paint their final 5px blur, saturation, depth and rim from the first
-  frame, before a map is decoded. Each menu resets its local filter to `blur(0px)`
-  in CSS until it has its own decoded URL, preventing inheritance of a parent
-  composer/menu lens. Structural additions/removals are reconciled immediately
-  in MutationObserver's pre-paint delivery; existing surfaces keep their resize
-  debounce. Settings also keeps its final rim opacity before lens activation.
-  Menu interaction and glass paint are never delayed. A separate 180ms entrance
-  animates an inherited progress property on each MenuSurface mount, fading and
-  lifting only button labels/icons and group headings by up to 4px. New rows and
-  model-pane changes reuse the surface's progress rather than replaying motion.
-  The shell, material layer and content wrappers get no opacity or transform,
-  preserving backdrop sampling, fixed submenu placement and native hit targets.
-  Both reduced-motion preferences disable the entrance. DSH's Menu and trigger
-  MenuView conditionally remove their lists immediately; there is no exit phase,
-  and this plugin does not retain/clone removed menus or delay native dismissal.
-- The material uses scene tokens for tint, paired labels, rim and inset depth.
-  Composer is clearer; navigation has an 8px blur and a stronger scene fill;
-  Settings has a 48px background blur and its original translucent scene fill
-  and modal tint, with its existing local label/control palette. Settings keeps
-  the blur on its background pseudo-element from the first paint, with a fixed
-  2px modal-mask blur; lens decoding only adds the optical filter. The dialog
-  moves/scales on entrance while only its content fades, avoiding an opacity
-  Backdrop Root around the background layer. The same blur token applies to
-  the frosted fallback when lenses are unavailable. Reply,
-  reasoning, tool and code materials are unchanged.
-- Settings paints its tint and blur together on `::before`, leaving the dialog
-  shell transparent. Its edge gradient and pointer highlight are masked to the
-  two-pixel `::after` rim, so the border no longer adds a full-panel tint. The
-  non-inherited paint properties are assigned to their owning pseudo-elements;
-  scene transitions and both reduced-motion preferences cover those layers.
-- A passive pointer listener reads the surface bounds and applies the latest
-  highlight coordinates once per animation frame. A local 110px reflection
-  responds within 64px of the rim, eases its
-  position for 140ms and fades for 180ms. Leaving keeps its last position while
-  strength decays to zero. Only the pseudo-element's non-inherited paint
-  properties transition; there is no continuous render loop or change to hit
-  targets. Both reduced-motion preferences clear the moving highlight;
-  decorative-details Off dims the rim. Static refraction remains available.
-- Native resizing keeps the decoded glass material attached. The SVG image
-  fills the filter region as the layout box changes, using the [default filter
-  primitive subregion](https://www.w3.org/TR/filter-effects/#FilterPrimitiveSubRegion).
-  Once dimensions settle for 100ms, a
-  replacement map is built offscreen, decoded and installed atomically without
-  changing the filter URL or blur/tint rules. Replacement failures retain the
-  decoded map; initial failures retain frosted glass. Maps use untransformed
-  layout dimensions. Structural surface changes are observed;
-  streamed text and the plugin's own SVG primitives do not cause rescans.
-  Scene and reduced-motion updates reuse decoded optics when dimensions,
-  radius, device pixel ratio, renderer and optical strength agree.
-- Non-Chromium engines, missing capabilities/canvas, encoder failure or data
-  image decode rejection retain frosted glass. Decode is verified before
-  activation; late results are fenced by surface identity, dimensions, theme
-  activation and disposal. A GPU-specific failure after successful decoding
-  cannot be detected by this capability check.
-- Off releases filter nodes and restores the owned inline filter property and
-  marker. Disposal also removes the SVG container, observers, listeners, pending
-  timeout and frame. No setting, dependency, Host route, external request or
-  host component replacement is added. The existing controller continues to own
-  theme/settings/wallpaper behavior.
-  Disposal restores the capability marker's prior value; unsupported engines
-  never receive it and retain the original frosted material.
+`liquid-glass-surfaces.ts` contains surface classification and pure bevel,
+viewport intersection, cover, mask and tint helpers. The implementation adds no
+runtime dependency and keeps React and `@deepseek-ai/*` external in the lazy-CJS
+client bundle. `@webgpu/types`, SVG displacement filters, optical-map PNG data
+URLs and their renderer have been removed.
 
-## Verification boundary
+## Verification
 
-See the browser checks in [COMPATIBILITY.md](COMPATIBILITY.md).
-Browser screenshots are stored outside the repository; the published README
-preview remains the historical `3.2.2` screenshot. GPU cost and optical appearance depend on
-viewport, wallpaper opacity/blur and browser compositing. No Apple material
-equivalence or measured frame-rate improvement is claimed.
+Automated tests cover the surface/math/shader contracts, wallpaper bridge,
+coalesced scheduling, idle stop, hidden suspension, reduced motion, context
+fallback/restore and disposal. Isolated Host smoke tests and real-browser visual
+checks are recorded separately in [COMPATIBILITY.md](COMPATIBILITY.md); they are
+not implied by the automated suite. Screenshots and temporary profiles belong
+outside the repository.

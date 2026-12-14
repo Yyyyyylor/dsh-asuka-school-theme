@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAsukaThemeController } from '../src/client/controller.js'
 import { applyWallpaper, clearWallpaper } from '../src/client/wallpaper/runtime.js'
+import { readWallpaperVisualState, subscribeWallpaperVisualState } from '../src/client/wallpaper/optics-state.js'
 import type { AsukaThemeSettings, WallpaperPeriod } from '../src/shared/settings.js'
 
 vi.mock('../src/client/presentation.js', () => ({
@@ -136,6 +137,44 @@ describe('wallpaper runtime', () => {
     drainFrames()
 
     expect(activeImage()).toContain('asuka-after-class.webp')
+  })
+
+  it('publishes the committed decoded image and visual parameters without another decode', async () => {
+    applyWallpaper(settings('noon'), 'noon')
+    const decoded = imageInstances[0]
+    decoded.onload?.()
+    await settle()
+    drainFrames()
+
+    const state = readWallpaperVisualState()
+    expect(state).toMatchObject({ enabled: true, period: 'noon', opacity: 0.2, blurPx: 0, transitionDurationMs: 560 })
+    expect(state?.currentImage).toBe(decoded)
+    expect(state?.profile.maskStart).toContain('224, 228, 224')
+    const subscriber = vi.fn()
+    const unsubscribe = subscribeWallpaperVisualState(subscriber)
+    expect(subscriber).toHaveBeenCalledWith(state)
+    unsubscribe()
+    expect(imageInstances).toHaveLength(1)
+  })
+
+  it('starts the glass crossfade on the layer commit frame even when the document clock lags', async () => {
+    applyWallpaper(settings('morning'), 'morning')
+    imageInstances[0].onload?.()
+    await settle()
+    drainFrames()
+
+    vi.stubGlobal('performance', { now: () => 4500 })
+    applyWallpaper(settings('noon'), 'noon')
+    imageInstances[1].onload?.()
+    await settle()
+    for (const time of [984, 1000]) {
+      const callbacks = [...rafCallbacks.values()]
+      rafCallbacks.clear()
+      for (const callback of callbacks) callback(time)
+    }
+    expect(readWallpaperVisualState()).toMatchObject({
+      previousPeriod: 'morning', period: 'noon', transitionStartedAt: 1000, transitionDurationMs: 560,
+    })
   })
 
   it('ignores a stale image completion during a rapid scene switch', async () => {

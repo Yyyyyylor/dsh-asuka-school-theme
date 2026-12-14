@@ -1,6 +1,6 @@
 # Liquid Glass implementation
 
-The unreleased `3.3.1` source targets DSH `0.3.0-rc.2`. This is an opt-in Web
+Version `3.4.0` targets DSH `0.3.0-rc.2`. This is an opt-in Web
 rendering enhancement to the existing theme, not Apple's native Liquid Glass.
 
 ## Surface split

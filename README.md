@@ -16,28 +16,34 @@ time of day.
 
 ## Compatibility
 
-- DSH: `0.3.0-rc.2` on the current source branch (unreleased); `0.2.2-rc.5` for published `3.3.1`; `0.2.1-rc.2` for published `3.3.0`
-- Cordis: `4.2.0` on the current source branch (`4.1.0` for published `3.3.1`)
+- DSH: `0.3.0-rc.2` for `3.4.0`; `0.2.2-rc.5` for `3.3.1`; `0.2.1-rc.2` for `3.3.0`
+- Cordis: `4.2.0` for `3.4.0` (`4.1.0` for `3.3.1`)
 - Node.js: `^24.22.3 || >=26.13.1` to run the DSH `0.3.0-rc.2` CLI (`>=24.9.0` for `0.2.2-rc.5`)
 - Target: Ubuntu / WSL2 Ubuntu with DSH Web and Linux Chrome
 
-The unreleased `0.3.0-rc.2` work was checked using an isolated Ubuntu DSH Web
-profile and Headless Chrome 158. The published `3.3.1` runtime was checked
+The `3.4.0` development build was checked using an isolated Ubuntu DSH Web
+profile and Headless Chrome 158. The `3.3.1` runtime was checked
 separately on Windows. See [COMPATIBILITY.md](docs/COMPATIBILITY.md) for the
 coverage and limits of each run.
 
 ## Install
 
-### GitHub Release for DSH `0.2.2-rc.5`
+### GitHub Release for DSH `0.3.0-rc.2`
 
 ```bash
-dsh plugin --profile web add https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases/download/v3.3.1/dsh-asuka-school-theme-3.3.1.tgz
+dsh plugin --profile web add https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases/download/v3.4.0/dsh-asuka-school-theme-3.4.0.tgz
 ```
 
 Run the command on the DSH host and restart the Web profile. For a fresh
 installation from the Web interface, paste the same tarball URL into
 **Plugins → Add plugin**. The package includes prebuilt Host/Client code and
 all three public wallpapers.
+
+### GitHub Release for DSH `0.2.2-rc.5`
+
+```bash
+dsh plugin --profile web add https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases/download/v3.3.1/dsh-asuka-school-theme-3.3.1.tgz
+```
 
 ### npm for DSH `0.2.1-rc.2`
 
@@ -56,17 +62,17 @@ In the repository root, run:
 pnpm install
 pnpm build
 npm pack
-dsh plugin --profile web add ./dsh-asuka-school-theme-3.3.1.tgz
+dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.0.tgz
 ```
 
 The package filename should match the `.tgz` emitted by `npm pack`.
 
 ### GitHub source tag (alternative)
 
-Install from the fixed `v3.3.1` source tag:
+Install from the fixed `v3.4.0` source tag:
 
 ```bash
-dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
+dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.4.0
 ```
 
 This requires Git to be available on the host. Pin the tag instead of using
@@ -74,7 +80,7 @@ This requires Git to be available on the host. Pin the tag instead of using
 
 ## Use
 
-On the current unreleased branch, the plugin uses a single demand-driven WebGL 1
+In `3.4.0`, the plugin uses a single demand-driven WebGL 1
 viewport canvas to render circular-bevel liquid-glass refraction (`IOR 1.49`),
 RGB chromatic dispersion, dual-side specular rim strips, inner caustics,
 Fresnel tinting, pointer-following iridescent rainbow rims and click capillary
@@ -127,7 +133,7 @@ does not use Apple's native material. See
   both settings views and the palette follow the clock even with wallpaper
   disabled. When enabled, the wallpaper crossfades at each boundary.
   Click the selected scene again to retry its wallpaper if the image did not load.
-- In the unreleased DSH `0.3.0-rc.2` build, both settings views disable
+- In `3.4.0`, both settings views disable
   editing when DSH marks the form read-only. If saving fails, they report the
   failure and restore the affected values and wallpaper previews from DSH.
 - Assistant replies, reasoning, tool calls/output and errors share the message

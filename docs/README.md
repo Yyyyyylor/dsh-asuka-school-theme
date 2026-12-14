@@ -1,6 +1,6 @@
 # 项目索引
 
-本页是 `dsh-asuka-school-theme` 的维护入口。当前开发分支适配 DeepSeek Harness `0.3.0-rc.2` / Cordis `4.2.0` / Schemastery `3.20.0`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。已发布版本 `3.3.1` 对应 DSH `0.2.2-rc.5`，`3.3.0` 对应 DSH `0.2.1-rc.2`。
+本页是 `dsh-asuka-school-theme` 的维护入口。版本 `3.4.0` 适配 DeepSeek Harness `0.3.0-rc.2` / Cordis `4.2.0` / Schemastery `3.20.0`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。版本 `3.3.1` 对应 DSH `0.2.2-rc.5`，`3.3.0` 对应 DSH `0.2.1-rc.2`。
 
 ## 从这里开始
 
@@ -87,4 +87,4 @@ git diff --check
 
 `package.json#files` 仅允许发布预构建 `lib/`、`assets/public/`、资源许可、Cordis patch、双语 README、商店审查说明和 LICENSE。`assets/private/`、本地 `.tgz`、`/tgz/`、测试与其余内部文档不会进入安装包。
 
-DSH `0.2.2-rc.5` 使用 GitHub Release 的 `3.3.1` 安装包或固定 Git tag。DSH `0.2.1-rc.2` 可通过 Web 插件安装页面或 CLI 安装 npm 上的 `3.3.0`。具体步骤见双语 README。
+DSH `0.3.0-rc.2` 使用 GitHub Release 的 `3.4.0` 安装包或固定 Git tag；DSH `0.2.2-rc.5` 使用 `3.3.1` Release 安装包。DSH `0.2.1-rc.2` 可通过 Web 插件安装页面或 CLI 安装 npm 上的 `3.3.0`。具体步骤见双语 README。

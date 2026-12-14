@@ -1,8 +1,8 @@
 # DSH Store review / 商店审查说明
 
-## Unreleased `0.3.0-rc.2` adaptation / 未发布 `0.3.0-rc.2` 适配说明
+## 3.4.0 release / 3.4.0 版本说明
 
-当前开发分支目标为 DSH `0.3.0-rc.2` / Cordis `4.2.0`。唯一直接运行依赖为
+`3.4.0` 目标为 DSH `0.3.0-rc.2` / Cordis `4.2.0`。唯一直接运行依赖为
 `@deepseek-ai/schemastery@3.20.0`，传递声明为 `@deepseek-ai/cosmokit@~1.10.0`
 和 `@standard-schema/spec@^1.1.0`，lockfile 解析为 `1.10.0` / `1.1.0`。
 `dsh-host-webserver@0.3.0-rc.2` 仍默认要求路由鉴权，三条固定 allowlist

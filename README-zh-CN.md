@@ -12,24 +12,30 @@
 
 ## 兼容性
 
-- DSH：当前源码分支（未发布）适配 `0.3.0-rc.2`；已发布 `3.3.1` 适配 `0.2.2-rc.5`；已发布 `3.3.0` 适配 `0.2.1-rc.2`
-- Cordis：当前源码分支使用 `4.2.0`（已发布 `3.3.1` 使用 `4.1.0`）
+- DSH：`3.4.0` 适配 `0.3.0-rc.2`；`3.3.1` 适配 `0.2.2-rc.5`；`3.3.0` 适配 `0.2.1-rc.2`
+- Cordis：`3.4.0` 使用 `4.2.0`（`3.3.1` 使用 `4.1.0`）
 - Node.js：运行 DSH `0.3.0-rc.2` CLI 需 `^24.22.3 || >=26.13.1`（`0.2.2-rc.5` 需 `>=24.9.0`）
 - 目标平台：Ubuntu / WSL2 Ubuntu，使用 DSH Web 和 Linux Chrome
 
-未发布的 `0.3.0-rc.2` 源码已在隔离的 Ubuntu DSH Web profile 与 Headless Chrome 158 中检查；已发布 `3.3.1` 在 Windows 中单独检查。各轮覆盖范围与边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
+`3.4.0` 开发构建已在隔离的 Ubuntu DSH Web profile 与 Headless Chrome 158 中检查；`3.3.1` 在 Windows 中单独检查。各轮覆盖范围与边界见 [COMPATIBILITY.md](docs/COMPATIBILITY.md)。
 
 ## 安装
+
+### DSH `0.3.0-rc.2` 使用 GitHub Release
+
+```bash
+dsh plugin --profile web add https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases/download/v3.4.0/dsh-asuka-school-theme-3.4.0.tgz
+```
+
+在 DSH 所在主机执行命令后重启 Web profile。首次安装也可以在 Web 端的
+**插件 → 添加插件**中粘贴同一个 `.tgz` 链接。安装包包含预构建的 Host/Client
+代码和三张公开壁纸。
 
 ### DSH `0.2.2-rc.5` 使用 GitHub Release
 
 ```bash
 dsh plugin --profile web add https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases/download/v3.3.1/dsh-asuka-school-theme-3.3.1.tgz
 ```
-
-在 DSH 所在主机执行命令后重启 Web profile。首次安装也可以在 Web 端的
-**插件 → 添加插件**中粘贴同一个 `.tgz` 链接。安装包包含预构建的 Host/Client
-代码和三张公开壁纸。
 
 ### DSH `0.2.1-rc.2` 使用 npm
 
@@ -48,24 +54,24 @@ dsh plugin --profile web add dsh-asuka-school-theme@3.3.0
 pnpm install
 pnpm build
 npm pack
-dsh plugin --profile web add ./dsh-asuka-school-theme-3.3.1.tgz
+dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.0.tgz
 ```
 
 最后一条命令中的文件名应与 `npm pack` 实际输出的 `.tgz` 一致。
 
 ### GitHub 源码标签（备选）
 
-从固定的 `v3.3.1` 源码标签安装：
+从固定的 `v3.4.0` 源码标签安装：
 
 ```bash
-dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.3.1
+dsh plugin --profile web add github:Yyyyyylor/dsh-asuka-school-theme#v3.4.0
 ```
 
 该方式要求主机已安装 Git。请固定到标签而非 `main`，避免后续更新带来不可预期的变动。
 
 ## 使用方式
 
-当前未发布分支采用**按需 WebGL 1 壁纸折射 + DOM 毛玻璃混合架构**：在单个视口 WebGL 1 canvas 中为壁纸承托的结构表面（左侧栏、会话顶栏、停靠的会话小面板、右侧停靠/全屏面板、插件与自动化任务的顶栏和正文、新会话页输入框）渲染圆弧凸面折光（`IOR 1.49`）、真 RGB 色散、双侧锐利高光带、内焦散、菲涅尔透白、跟随指针的虹彩薄膜边缘光与点击微涟漪。
+`3.4.0` 采用**按需 WebGL 1 壁纸折射 + DOM 毛玻璃混合架构**：在单个视口 WebGL 1 canvas 中为壁纸承托的结构表面（左侧栏、会话顶栏、停靠的会话小面板、右侧停靠/全屏面板、插件与自动化任务的顶栏和正文、新会话页输入框）渲染圆弧凸面折光（`IOR 1.49`）、真 RGB 色散、双侧锐利高光带、内焦散、菲涅尔透白、跟随指针的虹彩薄膜边缘光与点击微涟漪。
 
 会话底部的吸附输入框使用实时 CSS `backdrop-filter`，滚动中的回复和代码块仍可透过毛玻璃显现。局部 WebGL canvas 以 `uLiveBackdrop` 模式绘制半透明的预乘 alpha 光学层，呈现圆弧斜面高光、菲涅尔染色、细微的边缘彩边、跟随指针的虹彩和最多六道叠加的点击涟漪。悬浮菜单、Settings 弹窗与消息/工具/代码卡片使用 CSS 毛玻璃。渲染器仅复用插件自有的已解码公开壁纸图像，不请求录屏权限、不读取实时 DOM 像素，也没有常驻逐帧循环。WebGL 不可用、`webglcontextlost`、壁纸关闭或主题关闭时立即回退至 CSS 毛玻璃或还原 DSH 原生外观。（已发布的 `3.3.1` / `3.3.0` 仍使用旧版 WebGPU 光学贴图 + SVG backdrop 链路。）
 
@@ -85,7 +91,7 @@ Settings 使用更强的 48px 背景模糊，同时保留通透底色和边缘�
 
 如果壁纸未能加载，可再次点击已选中的场景重试。
 
-未发布的 DSH `0.3.0-rc.2` 构建中，DSH 表单为只读时，两个入口均禁用编辑。保存失败时会提示，并按 DSH 当前值恢复受影响的设置和壁纸预览。
+`3.4.0` 中，DSH 表单为只读时，两个入口均禁用编辑。保存失败时会提示，并按 DSH 当前值恢复受影响的设置和壁纸预览。
 
 会话标题旁的编辑操作可直接修改当前会话名称，无需离开会话页面。
 

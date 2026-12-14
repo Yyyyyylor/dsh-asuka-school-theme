@@ -1,13 +1,13 @@
 # Compatibility
 
-The current unreleased source targets DSH `0.3.0-rc.2` with Cordis
+Plugin `3.4.0` targets DSH `0.3.0-rc.2` with Cordis
 `4.2.0` and Schemastery `3.20.0`. The DSH `0.3.0-rc.2` CLI
 requires Node.js `^24.22.3 || >=26.13.1` and the Web frontend runs React `19.3.1`.
 The workspace uses pnpm `11.19.0`. Published plugin `3.3.1` targets DSH
 `0.2.2-rc.5` (Cordis `4.1.0`, Schemastery `3.19.0`), and published plugin
 `3.3.0` targets DSH `0.2.1-rc.2`.
 
-## DSH 0.3.0-rc.2 adaptation (2026-12-14, unreleased)
+## DSH 0.3.0-rc.2 adaptation (2026-12-14, included in 3.4.0)
 
 The Host configuration and anonymous route contract, Web lazy-CJS loader,
 eight package injections, four service injections, three additive slots and
@@ -24,9 +24,9 @@ without a change to Theme-Asuka's slots or the Plugins/Automation glass roots.
   passed. `pnpm audit` and `pnpm audit --prod` reported no known vulnerabilities
   in the plugin workspace. The DSH development graph resolves `compression`
   `1.8.2` and `ws` `8.23.0` without the old scoped overrides.
-- **Isolated Ubuntu Host:** installed the local unreleased `3.3.1` tarball into
+- **Isolated Ubuntu Host:** installed a pre-release development tarball labeled `3.3.1` into
   a fresh `DSH_HOME` using CLI `0.3.0-rc.2`. All 65 runtime files matched
-  the repo and final tarball byte-for-byte. Anonymous HEAD and GET returned
+  the repo and that development tarball byte-for-byte. Anonymous HEAD and GET returned
   `200` on all three allowlisted routes, with `image/webp`, `nosniff`, and
   `public, max-age=31536000, immutable`. HEAD returned no body; GET matched
   the installed source bytes (Morning 289,670; Noon 122,354; Night 63,076).
@@ -55,7 +55,7 @@ without a change to Theme-Asuka's slots or the Plugins/Automation glass roots.
   by a test plugin; they did not exercise a live model service, a remote plugin
   index, or desktop hardware GPU performance.
 
-## DSH 0.2.3-alpha.4 glass surfaces (2026-12-12, unreleased)
+## DSH 0.2.3-alpha.4 glass surfaces (2026-12-12, pre-release development)
 
 `PluginsSettingsLink` closes Settings and routes to the same `[data-global-panel]`
 as Sidebar → Plugins. Automation tasks also uses this shell. `[data-plugin-body]`
@@ -116,11 +116,11 @@ Follow-up on the same DSH version, Ubuntu 24.04 / Chrome 158 (SwiftShader):
   scenes at 100%. No console errors, React warnings or page exceptions observed.
 
 Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
-(2026-12-14, unreleased):
+(2026-12-14, pre-release development):
 
 - **Automated:** `pnpm build`, **131 tests across 15 files**, `pnpm check`,
   `pnpm pack:check` (70 files) and `git diff --check` passed.
-- **Isolated Host:** freshly installed local `3.3.1` tarball into an isolated
+- **Isolated Host:** freshly installed a pre-release development tarball labeled `3.3.1` into an isolated
   `DSH_HOME`; installed `lib/client.js` SHA-256 matched the build, all three
   anonymous WebP routes returned `HEAD`/`GET 200` (`image/webp`, `nosniff`,
   `public, max-age=31536000, immutable`) and `POST 405`, and an unknown asset
@@ -153,7 +153,7 @@ Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
     desktop compositor; desktop hardware GPU frame smoothness and live remote
     model streaming remain outside this run.
 
-## Hybrid WebGL liquid glass (2026-12-11, unreleased)
+## Hybrid WebGL liquid glass (2026-12-11, pre-release development)
 
 - Replaced the WebGPU PNG-snapshot + SVG `feDisplacementMap` optics path with a
   single demand-driven WebGL 1 viewport canvas (`#asuka-school-liquid-canvas`,
@@ -197,7 +197,7 @@ Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
   hardware GPU frame times, live model streaming, session-title IME, OS
   `prefers-reduced-motion` emulation and WSL2 were not re-measured in this run.
 
-## 0.2.3-alpha.4 adaptation (2026-12-08, unreleased)
+## 0.2.3-alpha.4 adaptation (2026-12-08, pre-release development)
 
 - The eight Client injections, three additive slots, ConfigForms, locale,
   session rename and Host route registration keep the same contracts.
@@ -223,7 +223,7 @@ Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
   `pnpm audit` and `pnpm audit --prod` reported no known advisories in
   the repository graph; these results do not cover the isolated CLI's
   packages or other DSH installations.
-- **Isolated Host smoke**: Installed the local `3.3.1` tarball into a fresh
+- **Isolated Host smoke**: Installed a pre-release development tarball labeled `3.3.1` into a fresh
   Ubuntu `DSH_HOME` through DSH `0.2.3-alpha.4` on Node `24.22.3`. All
   three allowlisted paths returned anonymous HEAD/GET 200 with
   `image/webp`, `public, max-age=31536000, immutable`, `nosniff` and the
@@ -249,7 +249,7 @@ Follow-up on DSH `0.2.3-alpha.4` overlays, active chat and rightbar close
   Desktop Files **Open With**, system reduced-motion emulation, session-title
   IME, foreground hardware GPU performance and WSL2 were outside this run.
 
-## 0.2.3-alpha.3 repair verification (2026-12-02, unreleased)
+## 0.2.3-alpha.3 repair verification (2026-12-02, pre-release development)
 
 - **Automated**: `pnpm install --frozen-lockfile`, `pnpm build`, `pnpm test`
   (16 files / 101 tests after follow-up), `pnpm check`, `pnpm pack:check` and

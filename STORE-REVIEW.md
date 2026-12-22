@@ -1,6 +1,18 @@
 # DSH Store review / 商店审查说明
 
-## 3.4.0 release / 3.4.0 版本说明
+## Unreleased source / 未发布源码
+
+当前源码目标为 DSH `0.3.0-rc.4` / Cordis `4.2.1`，清单版本仍为 `3.4.0`。
+唯一直接运行依赖为 `@deepseek-ai/schemastery@3.20.1`；传递范围为
+`@deepseek-ai/cosmokit@~1.10.1` 和 `@standard-schema/spec@^1.1.0`，
+lockfile 解析为 `1.10.1` / `1.1.0`。Host/Client 入口、可写设置、同源会话标题编辑、
+匿名只读壁纸路由与 files/network 能力沿用已发布 `3.4.0`。发布白名单维持原样；
+`docs/`（含 README 预览图）、私有素材和本地 `.tgz` 不会进入安装包。
+
+`pnpm audit` 与 `pnpm audit --prod` 均未返回已知漏洞。开发图中的 Vite `8.2.6`
+与 `semver` `7.8.6` override 不影响用户的 DSH 安装；这些审计也不替代商店或独立供应链审查。
+
+## Published 3.4.0 release / 已发布 3.4.0 版本说明
 
 `3.4.0` 目标为 DSH `0.3.0-rc.2` / Cordis `4.2.0`。唯一直接运行依赖为
 `@deepseek-ai/schemastery@3.20.0`，传递声明为 `@deepseek-ai/cosmokit@~1.10.0`

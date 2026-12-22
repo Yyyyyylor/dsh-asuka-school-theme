@@ -1,11 +1,52 @@
 # Compatibility
 
-Plugin `3.4.0` targets DSH `0.3.0-rc.2` with Cordis
-`4.2.0` and Schemastery `3.20.0`. The DSH `0.3.0-rc.2` CLI
-requires Node.js `^24.22.3 || >=26.13.1` and the Web frontend runs React `19.3.1`.
-The workspace uses pnpm `11.19.0`. Published plugin `3.3.1` targets DSH
-`0.2.2-rc.5` (Cordis `4.1.0`, Schemastery `3.19.0`), and published plugin
-`3.3.0` targets DSH `0.2.1-rc.2`.
+The unreleased source targets DSH `0.3.0-rc.4` with Cordis `4.2.1` and
+Schemastery `3.20.1`; the manifest version remains `3.4.0`. The CLI requires
+Node.js `^24.22.3 || >=26.13.1`, the Web frontend runs React `19.3.1`, and the
+workspace uses pnpm `11.19.0`. Published `3.4.0` targets DSH `0.3.0-rc.2`,
+`3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
+
+## DSH 0.3.0-rc.4 adaptation (2026-12-22, unreleased)
+
+The Host settings and WebServer contracts, Web lazy-CJS loading, eight package
+injections, four service injections, three additive slots, session rename, and
+86 theme tokens remain compatible. The dependency pins and contract tests now
+target `0.3.0-rc.4`.
+
+- **Automated (Node.js `24.22.3`, pnpm `11.19.0`):** frozen install, build,
+  133 tests in 15 files, type/asset/contrast/package checks, and the 70-file pack
+  dry run passed. The archive excludes `docs/` (including the README preview),
+  private assets, and local tarballs. `pnpm audit` and `pnpm audit --prod`
+  reported no known vulnerabilities after updating the workspace's Vite and
+  `semver` overrides. These audits cover the repository graph.
+- **Isolated Ubuntu Host:** installed a local development `3.4.0` tarball into a
+  fresh profile using CLI `0.3.0-rc.4`. The installed `lib/client.js` matched the
+  built file byte-for-byte. All three anonymous HEAD and GET requests returned
+  `200`, WebP MIME, `nosniff`, and `public, max-age=31536000, immutable`. HEAD
+  returned no body; GET matched the source bytes (Morning 289,670; Noon 122,354;
+  Night 63,076). POST returned `405` on all three routes; an unknown asset
+  returned `404`.
+- **Ubuntu 24.04 / Headless Chrome `158.0.8127.36` (ANGLE SwiftShader):**
+  checked all three scenes at 100% wallpaper opacity, the docked Session
+  panel's transparent, readable collapsible sections and its 735px CSS-frosted
+  overlay, and a loopback streamed transcript with reasoning, a sticky code
+  banner and the live-backdrop WebGL composer. The banner and Copy control
+  stayed fixed while the code scrolled 220px. The rightbar opened in wide,
+  split and fullscreen layouts and in `735×860` push and fullscreen layouts.
+  During a nine-sample retract trace (0.22× playback), the header and composer
+  did not reverse, visible panes kept their WebGL paint, and the settled 850ms
+  sample counted zero glass animation frames. The workspace picker kept the
+  same `680×500` bounds and paint across all 17 visible samples. Both Plugins
+  and Automation painted their headings and bodies with WebGL in every scene.
+  Checked General and Theme-Asuka Settings, forced WebGL context loss with 20px
+  CSS frost on the Session panel, and Theme Off with zero glass markers or
+  canvases. The native QuestionComposer accepted an answer and the
+  ApprovalCard dismissed a rejected request in the Noon scene. Browser runs
+  reported zero console errors, React warnings, or page exceptions. The
+  [README preview](images/theme-asuka-preview.png) shows the Morning hero and
+  Start rightbar at `1440×900` in a separate clean profile.
+  These checks do not measure desktop hardware GPU performance or exercise a
+  remote model service.
 
 ## DSH 0.3.0-rc.2 adaptation (2026-12-14, included in 3.4.0)
 

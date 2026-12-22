@@ -1,6 +1,6 @@
 # 项目索引
 
-本页是 `dsh-asuka-school-theme` 的维护入口。版本 `3.4.0` 适配 DeepSeek Harness `0.3.0-rc.2` / Cordis `4.2.0` / Schemastery `3.20.0`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。版本 `3.3.1` 对应 DSH `0.2.2-rc.5`，`3.3.0` 对应 DSH `0.2.1-rc.2`。
+本页是 `dsh-asuka-school-theme` 的维护入口。当前未发布源码适配 DeepSeek Harness `0.3.0-rc.4` / Cordis `4.2.1` / Schemastery `3.20.1`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。已发布 `3.4.0` 对应 DSH `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
 
 ## 从这里开始
 
@@ -51,7 +51,7 @@ Host 入口为 `src/index.ts`，Client 入口为 `src/client/index.ts`。两端�
 
 | 文档 | 用途 | 何时阅读或更新 |
 | --- | --- | --- |
-| [COMPATIBILITY.md](COMPATIBILITY.md) | DSH `0.3.0-rc.2` 接口核对、实测记录和历史验证 | DSH/Cordis 升级、注入图或宿主接口变化时 |
+| [COMPATIBILITY.md](COMPATIBILITY.md) | DSH `0.3.0-rc.4` 接口核对、实测记录和历史验证 | DSH/Cordis 升级、注入图或宿主接口变化时 |
 | [STORE-REVIEW.md](../STORE-REVIEW.md) | 商店身份、依赖、files/network 能力与失败边界 | manifest、能力、依赖或商店审查变化时 |
 | [#1195 3.3.0 复检材料](reviews/store-1195-20261022/README.md) | 当前运行依赖树、制品完整性和能力说明；等待 Store 独立裁定 | 当前固定源复检时 |
 | [#1195 供应链审核](reviews/store-1195-20261017/SUPPLY-CHAIN-REVIEW.md) / [能力审核](reviews/store-1195-20261017/CAPABILITY-REVIEW.md) | 已发布 3.2.2 固定提交的两项审核证据、实际解析差异和未获商城批准的边界 | 维护者正式审阅登记或后续固定源复核时 |
@@ -87,4 +87,4 @@ git diff --check
 
 `package.json#files` 仅允许发布预构建 `lib/`、`assets/public/`、资源许可、Cordis patch、双语 README、商店审查说明和 LICENSE。`assets/private/`、本地 `.tgz`、`/tgz/`、测试与其余内部文档不会进入安装包。
 
-DSH `0.3.0-rc.2` 使用 GitHub Release 的 `3.4.0` 安装包或固定 Git tag；DSH `0.2.2-rc.5` 使用 `3.3.1` Release 安装包。DSH `0.2.1-rc.2` 可通过 Web 插件安装页面或 CLI 安装 npm 上的 `3.3.0`。具体步骤见双语 README。
+首推从 npm 安装与 DSH 版本匹配的已发布插件，可通过 Web 插件安装页面或 CLI 固定版本。DSH `0.3.0-rc.4` 适配尚未发布，需从当前源码构建安装。具体步骤见双语 README。

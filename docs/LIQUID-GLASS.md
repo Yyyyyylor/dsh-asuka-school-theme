@@ -1,7 +1,8 @@
 # Liquid Glass implementation
 
-Version `3.4.0` targets DSH `0.3.0-rc.2`. This is an opt-in Web
-rendering enhancement to the existing theme, not Apple's native Liquid Glass.
+The unreleased source targets DSH `0.3.0-rc.4`; published `3.4.0` targets
+`0.3.0-rc.2`. This opt-in Web rendering enhancement uses the browser's CSS and
+WebGL rather than Apple's native Liquid Glass.
 
 ## Surface split
 
@@ -119,6 +120,7 @@ URLs and their renderer have been removed.
 Automated tests cover the surface/math/shader contracts, wallpaper bridge,
 coalesced scheduling, idle stop, hidden suspension, reduced motion, context
 fallback/restore and disposal. Isolated Host smoke tests and real-browser visual
-checks are recorded separately in [COMPATIBILITY.md](COMPATIBILITY.md); they are
-not implied by the automated suite. Screenshots and temporary profiles belong
-outside the repository.
+checks are recorded separately in [COMPATIBILITY.md](COMPATIBILITY.md). The
+[README preview](images/theme-asuka-preview.png) is captured from the isolated
+DSH `0.3.0-rc.4` Web app. Keep other verification captures and temporary
+profiles outside the repository.

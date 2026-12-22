@@ -26,7 +26,7 @@ entry-owned profile forms; `settings.configure({ auto: false })` suppresses
 the generated page because this plugin supplies its own section. The unchanged
 entry ID lets DSH migrate the old settings document. Client `configForms.get`
 provides shared, revision-fenced writes; scene selection and reset are atomic.
-On `0.3.0-rc.2`, a ready ConfigForm can still be read-only. The controller
+On `0.3.0-rc.4`, a ready ConfigForm can still be read-only. The controller
 checks writability before queueing and sending, handles refusal and transport
 failure, and overlays pending edits on the last accepted Host snapshot. It
 submits one write at a time: DSH only publishes the latest queued ConfigForm
@@ -42,6 +42,10 @@ The former client-runtime barrel is replaced by Cordis `Context`,
 `dsh-client-store`, `dsh-client-ui-settings/client`, and
 `dsh-api-session-controller/client`. Slot contracts remain in `dsh-client-ui-slots`;
 Session standard props are supplied by `dsh-client-ui-session/client`.
+The `0.3.0-rc.4` target retains the Host settings and WebServer contracts,
+eight Client package injections, four service injections, three additive slots,
+and session rename. See [compatibility verification](COMPATIBILITY.md) for
+the isolated Host and browser results.
 
 The locale dictionaries, owned style element, controller, and every settings
 registration are owned by Cordis effects. Slot contributions wait for their

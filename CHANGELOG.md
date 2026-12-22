@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Targeted DSH `0.3.0-rc.4`, Cordis `4.2.1` and Schemastery `3.20.1` while retaining the existing Host/Client contracts and React `19.3.1`.
+- Put npm first in both READMEs, distinguished the unreleased source from the published `3.4.0` package, and replaced the preview with a screenshot from DSH `0.3.0-rc.4`.
+
+### Security
+
+- Updated the local development graph to patched Vite `8.2.6` and `semver` `7.8.6`. These overrides do not apply to consumers' DSH installations.
+
 ## [3.4.0] - 2026-12-14
 
 ### Changed
@@ -297,6 +308,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kept the color preset synchronized with automatic wallpaper timing after restarting DSH.
 - Improved daytime code-block title readability and preserved sidebar visibility at full wallpaper opacity.
 
+[Unreleased]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.0...HEAD
 [3.4.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.3.1...v3.4.0
 [3.3.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.3.0...v3.3.1
 [3.3.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.2.2...v3.3.0

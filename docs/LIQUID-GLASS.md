@@ -1,6 +1,6 @@
 # Liquid Glass implementation
 
-The unreleased source targets DSH `0.3.0-rc.4`; published `3.4.0` targets
+Version `3.4.1` targets DSH `0.3.0-rc.4`; published `3.4.0` targets
 `0.3.0-rc.2`. This opt-in Web rendering enhancement uses the browser's CSS and
 WebGL rather than Apple's native Liquid Glass.
 

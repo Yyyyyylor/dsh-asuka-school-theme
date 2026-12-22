@@ -15,7 +15,7 @@
 
 | Theme-Asuka | DSH Web | Cordis | DSH CLI 的 Node.js 要求 |
 | --- | --- | --- | --- |
-| 未发布源码（清单版本仍为 `3.4.0`） | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` 或 `>=26.13.1` |
+| `3.4.1`（已发布） | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.0`（已发布） | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` 或 `>=26.13.1` |
 | `3.3.1` | `0.2.2-rc.5` | `4.1.0` | `>=24.9.0` |
 | `3.3.0` | `0.2.1-rc.2` | `4.0.5` | CLI 未声明 `engines.node` |
@@ -35,10 +35,9 @@
   ```
 
 可在 [npm 包页面](https://www.npmjs.com/package/dsh-asuka-school-theme)查看版本。
-两种方式均可固定版本：DSH `0.3.0-rc.2` 用 `@3.4.0`，
+两种方式均可固定版本：DSH `0.3.0-rc.4` 用 `@3.4.1`，
+`0.3.0-rc.2` 用 `@3.4.0`，
 `0.2.2-rc.5` 用 `@3.3.1`，`0.2.1-rc.2` 用 `@3.3.0`。
-`0.3.0-rc.4` 适配暂未发布，可按下文从本地源码安装。
-后续打版本标签时，将通过 GitHub Actions 的可信发布（OIDC）发布到 npm。
 
 ### 备选方式
 
@@ -48,7 +47,7 @@
 
   ```bash
   pnpm install && pnpm build && npm pack
-  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.0.tgz
+  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.1.tgz
   ```
 
   以 `npm pack` 输出的文件名为准。

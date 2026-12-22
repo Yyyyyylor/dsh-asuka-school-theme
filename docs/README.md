@@ -1,6 +1,6 @@
 # 项目索引
 
-本页是 `dsh-asuka-school-theme` 的维护入口。当前未发布源码适配 DeepSeek Harness `0.3.0-rc.4` / Cordis `4.2.1` / Schemastery `3.20.1`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。已发布 `3.4.0` 对应 DSH `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
+本页是 `dsh-asuka-school-theme` 的维护入口。`3.4.1` 适配 DeepSeek Harness `0.3.0-rc.4` / Cordis `4.2.1` / Schemastery `3.20.1`（DSH CLI 要求 Node.js `^24.22.3 || >=26.13.1`），包含按需 WebGL 壁纸折射与 DOM 毛玻璃混合效果。`3.4.0` 对应 DSH `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
 
 ## 从这里开始
 
@@ -87,4 +87,4 @@ git diff --check
 
 `package.json#files` 仅允许发布预构建 `lib/`、`assets/public/`、资源许可、Cordis patch、双语 README、商店审查说明和 LICENSE。`assets/private/`、本地 `.tgz`、`/tgz/`、测试与其余内部文档不会进入安装包。
 
-首推从 npm 安装与 DSH 版本匹配的已发布插件，可通过 Web 插件安装页面或 CLI 固定版本。DSH `0.3.0-rc.4` 适配尚未发布，需从当前源码构建安装。具体步骤见双语 README。
+首推从 npm 安装与 DSH 版本匹配的插件，可通过 Web 插件安装页面或 CLI 固定版本。具体步骤见双语 README。

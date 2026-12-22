@@ -1,8 +1,8 @@
 # DSH Store review / 商店审查说明
 
-## Unreleased source / 未发布源码
+## Published 3.4.1 release / 3.4.1 版本说明
 
-当前源码目标为 DSH `0.3.0-rc.4` / Cordis `4.2.1`，清单版本仍为 `3.4.0`。
+`3.4.1` 目标为 DSH `0.3.0-rc.4` / Cordis `4.2.1`。
 唯一直接运行依赖为 `@deepseek-ai/schemastery@3.20.1`；传递范围为
 `@deepseek-ai/cosmokit@~1.10.1` 和 `@standard-schema/spec@^1.1.0`，
 lockfile 解析为 `1.10.1` / `1.1.0`。Host/Client 入口、可写设置、同源会话标题编辑、

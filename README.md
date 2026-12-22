@@ -15,7 +15,7 @@ Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 | Theme-Asuka | DSH Web | Cordis | Node.js for DSH CLI |
 | --- | --- | --- | --- |
-| Unreleased source (`3.4.0` in the manifest) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
+| `3.4.1` (published) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
 | `3.4.0` (published) | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` or `>=26.13.1` |
 | `3.3.1` | `0.2.2-rc.5` | `4.1.0` | `>=24.9.0` |
 | `3.3.0` | `0.2.1-rc.2` | `4.0.5` | No `engines.node` declared by the CLI |
@@ -35,10 +35,9 @@ Target: Ubuntu / WSL2 Ubuntu with DSH Web and Chrome. See the
   ```
 
 Check the [npm package](https://www.npmjs.com/package/dsh-asuka-school-theme) and
-pin the version in either method if needed: `@3.4.0` for DSH `0.3.0-rc.2`,
+pin the version in either method if needed: `@3.4.1` for DSH `0.3.0-rc.4`,
+`@3.4.0` for `0.3.0-rc.2`,
 `@3.3.1` for `0.2.2-rc.5`, or `@3.3.0` for `0.2.1-rc.2`.
-The `0.3.0-rc.4` adaptation is source-only for now; use the local checkout below.
-The next versioned tag publishes to npm through GitHub Actions trusted publishing (OIDC).
 
 ### Alternatives
 
@@ -48,7 +47,7 @@ The next versioned tag publishes to npm through GitHub Actions trusted publishin
 
   ```bash
   pnpm install && pnpm build && npm pack
-  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.0.tgz
+  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.1.tgz
   ```
 
   Use the exact filename printed by `npm pack`.

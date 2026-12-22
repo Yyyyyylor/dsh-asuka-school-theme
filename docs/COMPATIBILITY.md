@@ -1,12 +1,12 @@
 # Compatibility
 
-The unreleased source targets DSH `0.3.0-rc.4` with Cordis `4.2.1` and
-Schemastery `3.20.1`; the manifest version remains `3.4.0`. The CLI requires
+Version `3.4.1` targets DSH `0.3.0-rc.4` with Cordis `4.2.1` and
+Schemastery `3.20.1`. The CLI requires
 Node.js `^24.22.3 || >=26.13.1`, the Web frontend runs React `19.3.1`, and the
 workspace uses pnpm `11.19.0`. Published `3.4.0` targets DSH `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
 
-## DSH 0.3.0-rc.4 adaptation (2026-12-22, unreleased)
+## DSH 0.3.0-rc.4 adaptation (2026-12-22, included in 3.4.1)
 
 The Host settings and WebServer contracts, Web lazy-CJS loading, eight package
 injections, four service injections, three additive slots, session rename, and

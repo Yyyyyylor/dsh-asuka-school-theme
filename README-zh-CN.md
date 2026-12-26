@@ -9,12 +9,13 @@
 
 ## 预览
 
-![Theme-Asuka 在 DeepSeek Harness 0.3.0-rc.4 中运行](docs/images/theme-asuka-preview.png)
+![Theme-Asuka 在 DeepSeek Harness 0.4.0-alpha.1 中运行](docs/images/theme-asuka-preview.png)
 
 ## 兼容性
 
 | Theme-Asuka | DSH Web | Cordis | DSH CLI 的 Node.js 要求 |
 | --- | --- | --- | --- |
+| `3.5.0` | `0.4.0-alpha.1` | `4.2.2-alpha.3` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.1`（已发布） | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.0`（已发布） | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` 或 `>=26.13.1` |
 | `3.3.1` | `0.2.2-rc.5` | `4.1.0` | `>=24.9.0` |
@@ -35,7 +36,7 @@
   ```
 
 可在 [npm 包页面](https://www.npmjs.com/package/dsh-asuka-school-theme)查看版本。
-两种方式均可固定版本：DSH `0.3.0-rc.4` 用 `@3.4.1`，
+两种方式均可固定版本：DSH `0.4.0-alpha.1` 用 `@3.5.0`，`0.3.0-rc.4` 用 `@3.4.1`，
 `0.3.0-rc.2` 用 `@3.4.0`，
 `0.2.2-rc.5` 用 `@3.3.1`，`0.2.1-rc.2` 用 `@3.3.0`。
 
@@ -47,7 +48,7 @@
 
   ```bash
   pnpm install && pnpm build && npm pack
-  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.1.tgz
+  dsh plugin --profile web add ./dsh-asuka-school-theme-3.5.0.tgz
   ```
 
   以 `npm pack` 输出的文件名为准。
@@ -59,7 +60,9 @@
   插件默认**关闭**，不会更改 DSH 自身的浅色／深色／跟随系统偏好。
 - **液态玻璃：** WebGL 1 呈现圆弧边缘折射、色散、高光、随指针移动的虹彩
   和最多六道叠加的点击涟漪。会话输入框实时模糊背景，滚动的回复与代码块仍可透出。
-  卡片、菜单、设置和工作区选择器采用通透的 CSS 毛玻璃。
+  在满强度壁纸下，停靠的 Session／Environment 面板保留柔和折射和清晰文字，
+  浮层沿用菜单的通透 CSS 玻璃底色。插件工作区的标题栏与内容区独立折射，
+  宽屏导航与窄屏控件随滚动保持可用。卡片、菜单、设置和工作区选择器采用 CSS 毛玻璃。
   WebGL 上下文丢失时立即回退至 CSS 毛玻璃；关闭主题则恢复原生外观。
   详见[液态玻璃实现](docs/LIQUID-GLASS.md)。
 - **设置：** 在 **设置 → 通用 → Theme-Asuka** 快速切换场景；
@@ -70,7 +73,7 @@
 
 ## 隐私与资源
 
-当前源码使用 Schemastery `3.20.1` 验证宿主配置，通过 DSH 提供三张内置壁纸，
+当前源码使用 Schemastery `3.20.2-alpha.3` 验证宿主配置，通过 DSH 提供三张内置壁纸，
 不使用凭据、遥测或 postinstall 脚本。
 详见[壁纸授权](assets/LICENSE.md)、[资源说明](docs/ASSETS.md)及[商店审查说明](STORE-REVIEW.md)。
 

@@ -1,7 +1,6 @@
 # Liquid Glass implementation
 
-Version `3.4.1` targets DSH `0.3.0-rc.4`; published `3.4.0` targets
-`0.3.0-rc.2`. This opt-in Web rendering enhancement uses the browser's CSS and
+Version `3.5.0` targets DSH `0.4.0-alpha.1`. This opt-in Web rendering enhancement uses the browser's CSS and
 WebGL rather than Apple's native Liquid Glass.
 
 ## Surface split
@@ -63,14 +62,19 @@ cancel. Each click expires independently after 1.4 seconds or below 3% amplitude
 Only `aside[data-session-panel='docked']` samples the wallpaper. Its scissor
 intersects the conversation scrollport, main column and viewport. During the
 native 160ms animation the shader scales premultiplied glass and shadow by
-the aside's computed opacity. Overlay mode uses CSS frost over live messages.
+the aside's computed opacity. Overlay mode uses the menu's translucent fill
+and a 22px CSS blur over live messages; a docked aside without WebGL uses 26px
+CSS frost.
 When the dock probe loses room DSH removes the aside without its manual exit
 animation. The theme bounds the pinned chat inset by the live column's free
-width and samples the gutter fade as well as manual fades. Painted sections
-have no additional colored backing. In Morning and Noon only, darker local
-label aliases and warm or cool glyph halos raise text, badges, and icons above
-the high-contrast wallpaper at the edge. The shader uses the same structural
-tint as the sidebar and header. While the renderer is active, a newly
+width and samples the gutter fade as well as manual fades. In the docked pane
+the same WebGL draw uses a narrower bevel, softer specular and thin-film
+reflections, and more of the scene tint as wallpaper opacity rises. The pane
+and its sections add no DOM fill, mask or text/icon halo. Local ink and font
+weights improve titles, activity rows and timestamps, and the light scenes
+deepen status colors from the existing semantic tokens. Native grouping,
+collapse and keyboard focus remain in place without static section borders.
+While the renderer is active, a newly
 remounted docked aside reserves layout but waits for its first painted marker
 before showing text, preventing one frame of fallback blur.
 The active conversation uses the grid's current width to resolve its adaptive
@@ -79,9 +83,17 @@ so the card and remounting aside use their painted positions.
 
 Global pages use the sticky heading's painted height and the full native
 scrollport width. The two draws leave the floating gap open to the wallpaper.
-Rows passing behind the heading are clipped, not covered by another frosted
-sheet. Local labels, extra shader tint and translucent cards protect contrast.
-The non-interactive 38px frost remains the fallback. Settings uses local card,
+The Plugins workspace measures the outer `[data-plugin-bar]`, which owns the
+sticky positioning and divider. A contributed subpage replaces the bar with
+the host's `DetailTop` row immediately before the `plugins.tab` wrapper. The
+row's height is reserved before the first draw, so painting it cannot change the
+scroll anchor. Slot mounting/unmounting remeasures the page, and clipping walks
+through its `display: contents` wrappers. Only scrolling content is clipped: the desktop
+Installed navigation rail keeps its own scroller; on compact layouts, the
+search and back rows remain pinned above the list or detail content. Local
+labels, extra shader tint and translucent cards protect contrast. The 38px
+frost remains the fallback, including a paint layer on the sticky Plugins bar.
+Settings uses local card,
 editor and control aliases, keeping native option palettes opaque.
 The shared native Modal, used by the workspace picker and other dialogs, has a
 steady mask and a single background paint layer. The Settings shell's entrance
@@ -107,10 +119,11 @@ Plugin or OS reduced motion disables pointer film, ripple, wallpaper crossfade
 animation and continuous geometry tracking. `decorativeDetails: false` retains
 refraction and restrained dispersion while lowering specular/rainbow strength and
 ripple amplitude. Context loss immediately restores CSS glass; context restoration
-recreates the renderer from the wallpaper bridge's retained decoded images.
+retires the old renderer without deleting invalidated GL handles and recreates it
+from the wallpaper bridge's retained decoded images.
 
 `liquid-glass-surfaces.ts` contains surface classification and pure bevel,
-viewport intersection, cover, mask and tint helpers. The implementation adds no
+viewport intersection, cover, mask and per-surface optics helpers. The implementation adds no
 runtime dependency and keeps React and `@deepseek-ai/*` external in the lazy-CJS
 client bundle. `@webgpu/types`, SVG displacement filters, optical-map PNG data
 URLs and their renderer have been removed.
@@ -122,5 +135,5 @@ coalesced scheduling, idle stop, hidden suspension, reduced motion, context
 fallback/restore and disposal. Isolated Host smoke tests and real-browser visual
 checks are recorded separately in [COMPATIBILITY.md](COMPATIBILITY.md). The
 [README preview](images/theme-asuka-preview.png) is captured from the isolated
-DSH `0.3.0-rc.4` Web app. Keep other verification captures and temporary
+DSH `0.4.0-alpha.1` Web app. Keep other verification captures and temporary
 profiles outside the repository.

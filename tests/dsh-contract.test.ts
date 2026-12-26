@@ -31,21 +31,22 @@ function readAsset(url: string): Promise<{ status: number | undefined, type: str
   })
 }
 
-describe('DSH 0.3.0-rc.4 contracts', () => {
+describe('DSH 0.4.0-alpha.1 contracts', () => {
   it('keeps the compatibility declaration and the host-provided package versions aligned', async () => {
     const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-    const target = '0.3.0-rc.4'
+    const target = '0.4.0-alpha.1'
     const dshPeers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
     expect(manifest.dsh.compatibility.dshReleases).toEqual({ [target]: 'compatible' })
+    expect(manifest.engines).not.toHaveProperty('dsh')
     expect(dshPeers).toHaveLength(13)
     for (const [name, version] of dshPeers) {
       expect(version, name).toBe(target)
       expect(manifest.devDependencies[name], name).toBe(target)
       expect(manifest.peerDependenciesMeta[name].optional, name).toBe(true)
     }
-    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.2.1')
-    expect(manifest.devDependencies['@deepseek-ai/cordis']).toBe('4.2.1')
-    expect(manifest.dependencies['@deepseek-ai/schemastery']).toBe('3.20.1')
+    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.2.2-alpha.3')
+    expect(manifest.devDependencies['@deepseek-ai/cordis']).toBe('4.2.2-alpha.3')
+    expect(manifest.dependencies['@deepseek-ai/schemastery']).toBe('3.20.2-alpha.3')
     expect(manifest.devDependencies.react).toBe('19.3.1')
     expect(manifest.devDependencies['@types/react']).toBe('~19.3.1')
   })

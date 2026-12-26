@@ -4,10 +4,10 @@
 
 ## 项目基线
 
-- 当前 `package.json` 版本为 `3.4.1`。
-- 当前源码兼容基线为 DeepSeek Harness `0.3.0-rc.4`、Cordis `4.2.1`、Schemastery `3.20.1`、pnpm `11.19.0`。运行该 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
+- 当前 `package.json` 版本为 `3.5.0`。
+- 当前源码兼容基线为 DeepSeek Harness `0.4.0-alpha.1`、Cordis `4.2.2-alpha.3`、Schemastery `3.20.2-alpha.3`、pnpm `11.19.0`。运行该 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
 - 目标环境为 DSH Web，主要目标平台为 Ubuntu / WSL2 Ubuntu。各版本的实测范围见 COMPATIBILITY。
-- 首推 npm：`3.4.1` 对应 DSH `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
+- 首推 npm：`3.5.0` 对应 DSH `0.4.0-alpha.1`，`3.4.1` 对应 `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
 - 开始修改前先阅读 [项目索引](docs/README.md)，再按任务进入对应源码与专项文档。
 
 ## 仓库地图

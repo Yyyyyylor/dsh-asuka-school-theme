@@ -1,16 +1,17 @@
 import type { WallpaperPeriod } from '../shared/settings.js'
 
-export const MORE_HEADING = '[data-plugin-panel] > header[data-window-drag]:has(+ [data-plugin-body])'
-export const PAGE_HEADING = [
-  MORE_HEADING,
-  // The list bar keeps its rest height; its child tracks the painted height.
-  '[data-plugin-bar]:not([data-measuring]) > header',
-  '[data-plugin-body] > :is([data-plugin-detail], [data-market-detail], [data-plugin-item-detail], [data-plugin-row-detail]) > [data-window-drag]',
-  // DetailTop also appears in a contributed page without a data-*-detail wrapper.
-  '[data-plugin-body] > :not([data-plugin-bar]) > [data-window-drag]:has(+ [data-slot="plugins.tab"])',
-  '[data-testid="task-manager-page"] [class*="_pageHeading"]:has(> h1)',
-].join(',')
+// The outer workspace bar owns the sticky box, including its divider. A
+// contributed subpage replaces it with a back row immediately before its slot.
+export const PLUGINS_BAR = '[data-plugin-body] > [data-plugin-bar]'
+export const PLUGINS_SUBPAGE = '[data-plugin-body] > [class*="_tabPage"]'
+export const CONTRIBUTED_HEADING = `${PLUGINS_SUBPAGE} > [class*="_detailTop"]:has(+ [data-slot="plugins.tab"])`
+export const TASK_HEADING = '[data-testid="task-manager-page"] [class*="_pageHeading"]:has(> h1)'
+export const PAGE_HEADING = [PLUGINS_BAR, CONTRIBUTED_HEADING, TASK_HEADING].join(',')
 export const PAGE_SCROLL = '[data-plugin-body], [data-testid="task-manager-page"] [class*="_pageScroll"]'
+export const PLUGINS_WORKSPACE = '[data-plugin-body] > [class*="_myWorkspace"]'
+export const PLUGINS_DETAIL = `${PLUGINS_WORKSPACE} > [class*="_detailPane"]`
+export const PLUGINS_SEARCH_HEADER = `${PLUGINS_WORKSPACE} nav[data-mobile] > [class*="_searchHeader"]`
+export const PLUGINS_MOBILE_BAR = `${PLUGINS_DETAIL} > [class*="_mobileBar"]`
 export const ACTIVE_COMPOSER = "[data-conversation-variant='main'][data-content-phase='active'] [data-composer-seat] [data-composer-card]"
 
 export const WEBGL_SURFACE_SELECTOR = [
@@ -72,14 +73,13 @@ export function classifyLiquidSurface(element: Element): LiquidSurfaceKind | und
 
 export function liquidBevel(width: number, height: number, kind: LiquidSurfaceKind): number {
   const short = Math.max(0, Math.min(width, height))
-  const cap = kind === 'sidebar' || kind === 'rightbar' || kind === 'session-panel' || kind === 'page-body' ? 32 : 26
+  if (kind === 'session-panel') return Math.min(24, short / 3)
+  const cap = kind === 'sidebar' || kind === 'rightbar' || kind === 'page-body' ? 32 : 26
   return Math.min(short * 0.69, cap, short / 3)
 }
 
-export function pageGlassRects(scroll: RectLike, heading: RectLike, gap: number, external = false) {
-  // More's header is a sibling. CSS already reserves its height and the gap.
-  if (external) return { heading: { ...heading, left: scroll.left, right: scroll.right, width: scroll.width }, body: scroll }
-  const bottom = Math.min(scroll.bottom, scroll.top + heading.height)
+export function pageGlassRects(scroll: RectLike, headingHeight: number, gap: number) {
+  const bottom = Math.min(scroll.bottom, scroll.top + headingHeight)
   const top = Math.min(scroll.bottom, bottom + gap)
   return {
     heading: { ...scroll, bottom, height: bottom - scroll.top },
@@ -118,6 +118,21 @@ export function sceneTint(period: WallpaperPeriod, opacity: number): [number, nu
   if (period === 'morning') return [1, 0.93, 0.86, Math.min(0.52, 0.22 + extra)]
   if (period === 'noon') return [0.91, 0.95, 0.97, Math.min(0.54, 0.24 + extra)]
   return [0.045, 0.09, 0.15, Math.min(0.68, 0.34 + extra)]
+}
+
+export function surfaceOptics(kind: LiquidSurfaceKind, period: WallpaperPeriod, opacity: number, decorativeDetails: boolean) {
+  const tint = sceneTint(period, opacity)
+  const wallpaper = Math.max(0, Math.min(1, opacity))
+  const spec = decorativeDetails ? 1 : 0.45
+  const film = decorativeDetails ? 1 : 0.35
+  if (kind === 'session-panel') {
+    // Tight lettering sits near the bevel. Soften the rim and mix more scene
+    // tint into the existing draw for contrast without a DOM backing layer.
+    tint[3] += 0.24 * wallpaper
+    return { tint, spec: spec * 0.32, film: film * 0.45 }
+  }
+  if (kind === 'page-body' || kind === 'page-heading') tint[3] += 0.25 * wallpaper
+  return { tint, spec, film }
 }
 
 export function parseMaskStop(color: string): [number, number, number, number] {

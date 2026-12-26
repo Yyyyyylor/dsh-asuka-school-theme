@@ -1,5 +1,16 @@
 # DSH Store review / 商店审查说明
 
+## 3.5.0 release / 3.5.0 版本说明
+
+`3.5.0` 目标为 DSH `0.4.0-alpha.1` / Cordis `4.2.2-alpha.3`。
+13 个 DSH peer 均精确声明为 `0.4.0-alpha.1`，由宿主按 peer 检查版本。
+唯一直接运行依赖是 `@deepseek-ai/schemastery@3.20.2-alpha.3`；
+传递声明为 `@deepseek-ai/cosmokit@~1.10.2-alpha.3` 和
+`@standard-schema/spec@^1.1.0`，仓库 lockfile 解析为 `1.10.2-alpha.3` / `1.1.0`。
+Plugins 工作区玻璃适配使用现有 WebGL、CSS 和 DOM，Host/Client 入口、设置与会话标题写入、
+三条同源匿名壁纸路由及发布文件白名单沿用 `3.4.1`。
+仓库开发图和生产图的 `pnpm audit` 均未报告已知漏洞；本地工作区和商店审查各自独立。
+
 ## Published 3.4.1 release / 3.4.1 版本说明
 
 `3.4.1` 目标为 DSH `0.3.0-rc.4` / Cordis `4.2.1`。

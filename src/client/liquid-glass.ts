@@ -5,10 +5,14 @@ import {
   classifyLiquidSurface,
   intersectRects,
   liquidBevel,
-  MORE_HEADING,
   PAGE_HEADING,
   PAGE_SCROLL,
   pageGlassRects,
+  PLUGINS_DETAIL,
+  PLUGINS_MOBILE_BAR,
+  PLUGINS_SEARCH_HEADER,
+  PLUGINS_SUBPAGE,
+  PLUGINS_WORKSPACE,
   presentationPalette,
   type RectLike,
   type SurfaceGeometry,
@@ -59,6 +63,9 @@ const LAYOUT_MUTATION_SELECTOR = [
   '[data-sidebar-collapsed]',
   '[data-phase]',
   '[data-asuka-narrow-rightbar]',
+  PLUGINS_WORKSPACE,
+  PLUGINS_DETAIL,
+  `${PLUGINS_WORKSPACE} > [data-mobile]`,
   WEBGL_SURFACE_SELECTOR,
 ].join(',')
 
@@ -120,27 +127,36 @@ export function installLiquidGlass(root: Document = document): () => void {
   // passing behind it, leaving the gap clear without an opaque sticky mask.
   const syncPageClips = (heading?: HTMLElement, top = 0) => {
     const clips = new Map<HTMLElement, number>()
-    const bar = heading?.closest('[data-plugin-bar]') ?? heading
-    const measure = (row: Element) => {
-      if (!(row instanceof view.HTMLElement)) return
+    const measure = (row: Element | null, clipTop: number) => {
+      if (!(row instanceof view.HTMLElement) || row.closest('[hidden]')) return
       // The contributed slot uses display: contents, so clip its boxes rather
       // than the zero-sized slot itself.
       if (row.matches('[data-slot], [data-slot-item]') && view.getComputedStyle(row).display === 'contents') {
-        for (const child of row.children) measure(child)
+        for (const child of row.children) measure(child, clipTop)
         return
       }
-      const offset = top - row.getBoundingClientRect().top
+      const offset = clipTop - row.getBoundingClientRect().top
       if (offset > 0) clips.set(row, offset)
     }
-    if (bar && !bar.matches(MORE_HEADING)) {
-      for (let row = bar.nextElementSibling; row; row = row.nextElementSibling) measure(row)
+    for (let row = heading?.nextElementSibling; row; row = row.nextElementSibling) {
+      if (row.matches(PLUGINS_WORKSPACE)) {
+        // Clipping the grid would clip its sticky rail too. Clip the detail
+        // content and, on mobile, the list below their own pinned controls.
+        const mobileBar = row.querySelector(`${PLUGINS_MOBILE_BAR}:not([hidden] *)`)
+        const search = row.querySelector(`${PLUGINS_SEARCH_HEADER}:not([hidden] *)`)
+        measure(row.querySelector(`${PLUGINS_DETAIL} > [class*="_content"]`), Math.max(top, mobileBar?.getBoundingClientRect().bottom ?? top))
+        if (search) measure(row.querySelector('[data-plugin-scroll-list]'), Math.max(top, search.getBoundingClientRect().bottom))
+      } else {
+        measure(row, top)
+      }
     }
     for (const row of pageClips) {
       if (!clips.has(row)) row.style.removeProperty('--asuka-page-clip')
     }
     pageClips.clear()
     for (const [row, offset] of clips) {
-      row.style.setProperty('--asuka-page-clip', `${offset}px`)
+      const value = `${offset}px`
+      if (row.style.getPropertyValue('--asuka-page-clip') !== value) row.style.setProperty('--asuka-page-clip', value)
       pageClips.add(row)
     }
   }
@@ -230,14 +246,13 @@ export function installLiquidGlass(root: Document = document): () => void {
       if (!kind) continue
       let rect = asRect(element.getBoundingClientRect())
       if (kind === 'page-heading' || kind === 'page-body') {
-        const scroll = element.matches(MORE_HEADING) ? element.nextElementSibling : element.closest(PAGE_SCROLL)
-        const sibling = scroll?.previousElementSibling
-        const heading = sibling?.matches(MORE_HEADING) ? sibling : scroll?.querySelector(PAGE_HEADING)
+        const scroll = element.closest(PAGE_SCROLL)
+        const heading = scroll?.querySelector(PAGE_HEADING)
         if (!scroll || !heading) continue
-        const headingRect = asRect(heading.getBoundingClientRect())
-        if (!headingRect.height) continue
+        const height = (kind === 'page-heading' ? rect : heading.getBoundingClientRect()).height
+        if (!height) continue
         const gap = parseFloat(view.getComputedStyle(scroll).getPropertyValue('--asuka-floating-gap')) || 10
-        const page = pageGlassRects(asRect(scroll.getBoundingClientRect()), headingRect, gap, heading === sibling)
+        const page = pageGlassRects(asRect(scroll.getBoundingClientRect()), height, gap)
         rect = kind === 'page-heading' ? page.heading : page.body
       }
       let clip = viewport
@@ -509,10 +524,12 @@ export function installLiquidGlass(root: Document = document): () => void {
     }
     for (const record of records) {
       if (record.type === 'childList') {
-        const touched = [...record.addedNodes].some(node => {
-          if (!(node instanceof view.Element)) return false
-          try { return node.matches(WEBGL_SURFACE_SELECTOR) || node.querySelector(WEBGL_SURFACE_SELECTOR) !== null } catch { return false }
-        })
+        // Inserting/removing the slot can change whether the preceding row is
+        // a heading without adding/removing the row itself.
+        const touched = (record.target instanceof view.Element
+          && (record.target.matches(PLUGINS_SUBPAGE) || record.target.closest(PLUGINS_DETAIL) !== null))
+          || [...record.addedNodes].some(node => node instanceof view.Element
+            && (node.matches(WEBGL_SURFACE_SELECTOR) || node.querySelector(WEBGL_SURFACE_SELECTOR) !== null))
         if (touched) layoutChanged = true
         continue
       }
@@ -577,6 +594,8 @@ export function installLiquidGlass(root: Document = document): () => void {
       'data-dragging',
       'data-dockkit-split',
       'data-asuka-narrow-rightbar',
+      'data-mobile',
+      'data-compact',
     ],
   })
   const unsubscribe = subscribeWallpaperVisualState(next => {

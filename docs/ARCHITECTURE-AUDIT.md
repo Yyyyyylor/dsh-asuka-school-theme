@@ -26,7 +26,7 @@ entry-owned profile forms; `settings.configure({ auto: false })` suppresses
 the generated page because this plugin supplies its own section. The unchanged
 entry ID lets DSH migrate the old settings document. Client `configForms.get`
 provides shared, revision-fenced writes; scene selection and reset are atomic.
-On `0.3.0-rc.4`, a ready ConfigForm can still be read-only. The controller
+A ready ConfigForm can still be read-only. The controller
 checks writability before queueing and sending, handles refusal and transport
 failure, and overlays pending edits on the last accepted Host snapshot. It
 submits one write at a time: DSH only publishes the latest queued ConfigForm
@@ -42,7 +42,7 @@ The former client-runtime barrel is replaced by Cordis `Context`,
 `dsh-client-store`, `dsh-client-ui-settings/client`, and
 `dsh-api-session-controller/client`. Slot contracts remain in `dsh-client-ui-slots`;
 Session standard props are supplied by `dsh-client-ui-session/client`.
-Version `3.4.1` targets DSH `0.3.0-rc.4` and retains the Host settings and WebServer contracts,
+Version `3.5.0` targets DSH `0.4.0-alpha.1` and retains the Host settings and WebServer contracts,
 eight Client package injections, four service injections, three additive slots,
 and session rename. See [compatibility verification](COMPATIBILITY.md) for
 the isolated Host and browser results.
@@ -117,8 +117,12 @@ including the new-session composer. The sticky active-chat composer keeps a
 live CSS `backdrop-filter` so scrolling replies and code blocks show through.
 Its local canvas adds a translucent premultiplied WebGL shell in `uLiveBackdrop`
 mode, with curved bevel highlights, Fresnel tint, a subtle edge color fringe,
-pointer rainbow, and up to six interfering click ripples. Reading surfaces use
-CSS glass. The effect adds no settings synchronizer or Host/API service. The
+pointer rainbow, and up to six interfering click ripples. The docked Session
+pane adjusts tint and rim optics in the structural pass, with scoped label and
+semantic status styles; the floating Session pane shares the CSS menu fill.
+Plugins keeps the host scrollport and uses its outer sticky bar or contributed
+back row to size the heading draw. Clipping bypasses pinned controls and is
+removed on fallback or Off. The effect adds no settings synchronizer or Host/API service. The
 body capability marker suppresses only the
 structural CSS background layer while WebGL is ready; context loss, disabled
 wallpaper, Theme Off and disposal restore CSS glass. The owned canvas, textures,

@@ -16,47 +16,58 @@ describe('wallpaper compositing styles', () => {
   it('keeps the pinned gutter continuous during grid motion and clears only painted section fills', () => {
     expect(ASUKA_STYLES).toMatch(/\[data-asuka-liquid-engine='webgl'\] aside\[data-session-panel='docked'\]:not\(\[data-asuka-liquid-surface='webgl'\]\) \{\s+visibility: hidden;\s+backdrop-filter: none;/)
     expect(ASUKA_STYLES).toMatch(/\[data-asuka-docked-chat\]\[data-conversation-variant='main'\][^{]+{[^}]+--dsh-chat-end-inset: max/)
-    expect(ASUKA_STYLES).toMatch(/aside\[data-session-panel='docked'\]\[data-asuka-liquid-surface='webgl'\] \[data-session-panel-section\] \{\s+background: transparent/)
+    expect(ASUKA_STYLES).toMatch(/aside\[data-session-panel='docked'\]\[data-asuka-liquid-surface='webgl'\] \{\s+background: transparent;\s+box-shadow: none;/)
     expect(ASUKA_STYLES).toMatch(/\[data-conversation-variant='main'\]\[data-content-phase='active'\] \{\s+--dsh-chat-content-width-resolved: var\(--dsh-chat-user-width, clamp\(680px, 64cqw, 880px\)\)/)
   })
 
   it('suppresses the flat sheet and sticky bar mask only on painted global pages', () => {
-    expect(ASUKA_STYLES).toMatch(/\[data-plugin-panel\] > header\[data-window-drag\]:has\(\+ \[data-plugin-body\]\) \{[^}]*margin-bottom: var\(--asuka-floating-gap\)/)
-    expect(ASUKA_STYLES).toContain("[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl'])::before")
-    expect(ASUKA_STYLES).toContain('[data-plugin-bar][data-natural]:has(> [data-asuka-liquid-surface])::before')
+    expect(ASUKA_STYLES).toMatch(/\[data-plugin-body\] > \[data-plugin-bar\]::before \{[^}]*backdrop-filter: blur\(38px\)/)
+    expect(ASUKA_STYLES).toContain("[data-global-panel]:has([data-asuka-liquid-surface='webgl']:is([data-plugin-body], [class*='_pageScroll']))::before")
+    expect(ASUKA_STYLES).toContain("[data-plugin-body] > [data-plugin-bar][data-asuka-liquid-surface='webgl']::before")
+    expect(ASUKA_STYLES).toMatch(/\[class\*="_detailTop"\]:has\(\+ \[data-slot="plugins.tab"\]\) \{\s+padding-block: calc\(16px \+ var\(--dsh-frame-top-clearance, 0px\)\) 16px;/)
+    expect(ASUKA_STYLES).toMatch(/\[class\*="_detailTop"\]:has\(\+ \[data-slot="plugins.tab"\]\)\)\[data-asuka-liquid-surface='webgl'\] \{[^}]*z-index: 2;\s*\}/)
+    expect(ASUKA_STYLES).toContain('--mine-top-offset: calc(var(--plugin-header-compact-height) + 1px + var(--asuka-floating-gap))')
     expect(ASUKA_STYLES).toContain('clip-path: inset(var(--asuka-page-clip)')
   })
   it('reserves canvas transparency for docked Session glass and keeps global text on dense local fills', () => {
     expect(ASUKA_STYLES).toContain("aside[data-session-panel='docked'][data-asuka-liquid-surface='webgl'] {\n  background: transparent;")
-    expect(ASUKA_STYLES).toContain("aside[data-session-panel]:not([data-asuka-liquid-surface='webgl'])")
+    expect(ASUKA_STYLES).toContain("aside[data-session-panel='docked']:not([data-asuka-liquid-surface='webgl'])")
     expect(ASUKA_STYLES).toMatch(/\[data-global-panel\]::before \{[^}]*blur\(38px\)/)
     for (const color of ['#202D38', '#293B48', '#304452', '#F4F0E9', '#D6E1E8', '#B4C5D0']) {
       expect(ASUKA_STYLES.slice(ASUKA_STYLES.indexOf('/* Solid tags'))).toContain(color)
     }
     expect(ASUKA_STYLES).toContain("[data-market-detail]")
-    expect(ASUKA_STYLES).toContain(":has(> input[type='search'])")
+    expect(ASUKA_STYLES).toContain(":has(> input:is([type='search'], [role='searchbox']))")
   })
 
-  it('lifts daytime docked WebGL Session text and icons without painting the pane or sections', () => {
-    const daylight = "body[data-asuka-school-theme='light'][data-asuka-liquid-engine='webgl']"
-    const panel = "aside[data-session-panel='docked'][data-asuka-liquid-surface='webgl']"
+  it('uses local Session text and semantic icon colors without halos or painted section dividers', () => {
+    const panel = 'body[data-asuka-school-theme] aside[data-session-panel]'
+    const daylight = "body[data-asuka-school-theme='light'] aside[data-session-panel]"
     const rule = (selector: string) => ASUKA_STYLES.split(`${selector} {`)[1]?.split('}')[0]
-    const ink = rule(`${daylight} ${panel}`)
-    expect(ink).toContain('--dsw-alias-label-primary: #111B24;')
-    expect(ink).toContain('--dsw-alias-label-secondary: #182633;')
-    expect(ink).toContain('--asuka-page-muted: #1E2F3D;')
-    expect(ink).toContain('--asuka-session-panel-halo-core: rgb(246 250 252 / 0.94);')
-    expect(ink).toContain('0 0 2px var(--asuka-session-panel-halo-core), 0 1px 8px var(--asuka-session-panel-halo-soft);')
-    const morning = rule(`${daylight}[data-asuka-school-scene='morning'] ${panel}`)
-    expect(morning).toContain('--asuka-session-panel-halo-core: rgb(255 251 247 / 0.92);')
-    const icons = rule(`${daylight} ${panel} [data-session-panel-section] svg`)
-    expect(icons).toContain('filter: drop-shadow(')
-    const sections = rule(`body[data-asuka-liquid-engine='webgl'] ${panel} [data-session-panel-section]`)
-    expect(sections).toContain('background: transparent;')
-    expect(sections).toContain('text-shadow: var(--asuka-session-panel-text-halo,')
-    for (const paint of [ink, morning, icons, sections?.replace('background: transparent;', '')]) {
-      expect(paint).not.toMatch(/background(?:-|\s*:)|\bmask(?:-|\s*:)|backdrop-filter:|box-shadow:/)
+    expect(rule(daylight)).toContain('--dsw-alias-label-primary: #111B24;')
+    expect(rule(`${panel} [data-section-collapse] > span`)).toContain('font-weight: 650;')
+    expect(rule(`${panel} :is([data-activity-time], [data-row-part='detail'])`)).toContain('var(--dsw-alias-label-secondary)')
+    const sections = rule(`${panel} > [data-session-panel-section]`)
+    expect(sections).toContain('border-top: 0 !important;')
+    expect(sections).not.toMatch(/background|shadow|mask|filter|outline/)
+    expect(ASUKA_STYLES).not.toContain('--asuka-session-panel-halo')
+    for (const [icon, semantic] of [['attention', 'warn'], ['done', 'success'], ['failed', 'error']]) {
+      expect(rule(`${daylight} [data-activity-icon='${icon}']`)).toContain(`--dsw-alias-state-${semantic}-primary`)
     }
+    expect(rule("body[data-asuka-school-theme] aside[data-session-panel='docked']:not([data-asuka-liquid-surface='webgl'])")).toContain('backdrop-filter: blur(26px);')
+    const overlay = rule("body[data-asuka-school-theme] aside[data-session-panel='overlay']")
+    expect(overlay).toContain('background-color: var(--asuka-overlay-fill);')
+    expect(overlay).toContain('backdrop-filter: blur(22px) saturate(var(--asuka-glass-saturate))')
+  })
+
+  it('does not apply decorative button chrome to native Session section controls', () => {
+    const details = ASUKA_STYLES.split("body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']):not(:where([data-section-collapse])) {")[1]?.split('}')[0]
+    const hover = ASUKA_STYLES.split("body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']):not(:where([data-section-collapse])):not(:disabled):hover {")[1]?.split('}')[0]
+    expect(details).toContain('border-radius: 8px;')
+    expect(details).toContain('box-shadow: inset 0 1px 0')
+    expect(hover).toContain('box-shadow: inset 0 1px 0')
+    expect(ASUKA_STYLES).not.toContain("[data-asuka-school-details='true'] :is(button, [role='button']) {")
+    expect(ASUKA_STYLES).not.toContain("[data-asuka-school-details='true'] :is(button, [role='button']):not(:disabled):hover {")
   })
 
   it('slides only dock grid items with layout, preserving first-mount offset and delayed visibility', () => {
@@ -75,7 +86,7 @@ describe('wallpaper compositing styles', () => {
       expect(rule).not.toMatch(/overflow:|transform:|backdrop-filter:/)
     }
     expect(ASUKA_STYLES).toContain("[data-plugin-panel], [data-testid='task-manager-page']")
-    expect(ASUKA_STYLES).toContain('[data-plugin-bar][data-natural]::before')
+    expect(ASUKA_STYLES).toContain('[data-plugin-body] > [data-plugin-bar]::before')
     expect(ASUKA_STYLES).toContain('[data-plugin-package], [data-plugin-item], [data-market-entry]')
     expect(ASUKA_STYLES).toContain("aside[data-session-panel='overlay']")
     expect(ASUKA_STYLES).toContain("[data-plugin-panel] [data-tone='info']")
@@ -478,7 +489,7 @@ describe('wallpaper compositing styles', () => {
   })
 
   it('never moves host buttons across their hover hit boundary', () => {
-    const hostButtonRule = ASUKA_STYLES.match(/:is\(button, \[role='button'\]\):not\(:disabled\):hover \{([^}]*)\}/)?.[1]
+    const hostButtonRule = ASUKA_STYLES.match(/:is\(button, \[role='button'\]\):not\(:where\(\[data-section-collapse\]\)\):not\(:disabled\):hover \{([^}]*)\}/)?.[1]
 
     expect(hostButtonRule).toBeDefined()
     expect(hostButtonRule).not.toContain('transform:')

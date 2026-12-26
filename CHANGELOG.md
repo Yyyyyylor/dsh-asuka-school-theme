@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-24
+
+### Changed
+
+- Targeted DSH `0.4.0-alpha.1`, Cordis `4.2.2-alpha.3` and Schemastery `3.20.2-alpha.3`, with React `19.3.1` supplied by DSH Web.
+- Verified the clean README preview against the new Web host.
+
+### Fixed
+
+- Restored separate WebGL heading and body paint in the redesigned Plugins workspace, including Installed and contributed tabs. The nested detail pane and compact list scroll under sticky controls without painting over the floating glass gap. CSS frost takes over if WebGL is unavailable.
+- Improved Session/Environment readability in all three scenes at full wallpaper strength. Docked glass uses a softer rim; floating glass uses the menu's translucent fill. Removed text/icon halos and static group dividers while improving labels, timestamps and semantic status contrast.
+- Restored WebGL after context loss without attempting to delete invalidated GPU resources.
+
 ## [3.4.1] - 2026-12-22
 
 ### Changed
@@ -308,6 +321,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kept the color preset synchronized with automatic wallpaper timing after restarting DSH.
 - Improved daytime code-block title readability and preserved sidebar visibility at full wallpaper opacity.
 
+[3.5.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.1...v3.5.0
 [3.4.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.0...v3.4.1
 [3.4.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.3.1...v3.4.0
 [3.3.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.3.0...v3.3.1

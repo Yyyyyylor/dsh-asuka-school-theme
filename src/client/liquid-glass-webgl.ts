@@ -1,6 +1,6 @@
 import { BLUR_FRAGMENT_SHADER, GLASS_FRAGMENT_SHADER, MAX_RIPPLES_PER_SURFACE, QUAD_VERTEX_SHADER, WALLPAPER_FRAGMENT_SHADER } from './liquid-glass-shaders.js'
 import type { SurfaceGeometry } from './liquid-glass-surfaces.js'
-import { coverTransform, parseMaskStop, sceneTint } from './liquid-glass-surfaces.js'
+import { coverTransform, parseMaskStop, surfaceOptics } from './liquid-glass-surfaces.js'
 import type { WallpaperVisualState } from './wallpaper/optics-state.js'
 
 interface ProgramBundle {
@@ -366,8 +366,6 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
     gl.uniform3fv(glassProgram.uniforms.uBaseColor, options.baseColor)
     gl.uniform1f(glassProgram.uniforms.uWallpaperOpacity, options.wallpaper.opacity)
     gl.uniform1f(glassProgram.uniforms.uCrossfade, options.crossfade)
-    gl.uniform1f(glassProgram.uniforms.uDetailSpecScale, options.decorativeDetails ? 1 : 0.45)
-    gl.uniform1f(glassProgram.uniforms.uDetailFilmScale, options.decorativeDetails ? 1 : 0.35)
     gl.uniform2f(glassProgram.uniforms.uLight, options.pointer?.x ?? 0, options.pointer?.y ?? 0)
 
     const shadowPad = 20
@@ -393,10 +391,10 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
       gl.uniform1f(glassProgram.uniforms.uInnerEdge, surface.innerEdge)
       gl.uniform1f(glassProgram.uniforms.uSurfaceOpacity, surface.opacity ?? 1)
       gl.uniform1f(glassProgram.uniforms.uLiveBackdrop, surface.kind === 'active-composer' ? 1 : 0)
-      const tint = sceneTint(options.palette, options.wallpaper.opacity)
-      // Dense labels can cross both sky and foliage at full wallpaper strength.
-      if (surface.kind === 'page-body' || surface.kind === 'page-heading') tint[3] += 0.25 * options.wallpaper.opacity
-      gl.uniform4fv(glassProgram.uniforms.uTint, tint)
+      const optics = surfaceOptics(surface.kind, options.palette, options.wallpaper.opacity, options.decorativeDetails)
+      gl.uniform1f(glassProgram.uniforms.uDetailSpecScale, optics.spec)
+      gl.uniform1f(glassProgram.uniforms.uDetailFilmScale, optics.film)
+      gl.uniform4fv(glassProgram.uniforms.uTint, optics.tint)
       const waves = options.ripples.get(surface.element)
       for (let i = 0; i < MAX_RIPPLES_PER_SURFACE; i++) {
         const wave = waves?.[i]
@@ -436,12 +434,7 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
     clearComposer()
     onContextLost()
   }
-  const handleRestored = () => {
-    lost = false
-    current.blurPx = -1
-    previous.blurPx = -1
-    onContextRestored()
-  }
+  const handleRestored = () => onContextRestored()
   canvas.addEventListener('webglcontextlost', handleLost)
   canvas.addEventListener('webglcontextrestored', handleRestored)
 
@@ -451,13 +444,17 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
     clearComposer()
     canvas.removeEventListener('webglcontextlost', handleLost)
     canvas.removeEventListener('webglcontextrestored', handleRestored)
-    deleteFrame(gl, current)
-    deleteFrame(gl, previous)
-    gl.deleteBuffer(quad)
-    gl.deleteProgram(wallpaperProgram.program)
-    gl.deleteProgram(blurProgram.program)
-    gl.deleteProgram(glassProgram.program)
-    if (loseContext) gl.getExtension('WEBGL_lose_context')?.loseContext()
+    // Loss already invalidated these handles. A restored context is a new
+    // generation and must never receive deletes for the retired renderer.
+    if (!lost && !gl.isContextLost()) {
+      deleteFrame(gl, current)
+      deleteFrame(gl, previous)
+      gl.deleteBuffer(quad)
+      gl.deleteProgram(wallpaperProgram.program)
+      gl.deleteProgram(blurProgram.program)
+      gl.deleteProgram(glassProgram.program)
+      if (loseContext) gl.getExtension('WEBGL_lose_context')?.loseContext()
+    }
     canvas.remove()
   }
 

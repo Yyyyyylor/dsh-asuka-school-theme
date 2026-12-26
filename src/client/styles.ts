@@ -1,4 +1,5 @@
 import { ASUKA_LIQUID_REDUCED_MOTION_STYLES, ASUKA_LIQUID_STYLES } from './liquid-glass-styles.js'
+import { CONTRIBUTED_HEADING, PLUGINS_BAR, PLUGINS_MOBILE_BAR, PLUGINS_SEARCH_HEADER, PLUGINS_WORKSPACE, TASK_HEADING } from './liquid-glass-surfaces.js'
 import { ASUKA_OVERLAY_STYLES } from './overlay-glass-styles.js'
 
 const STYLE_ID = 'dsh-asuka-school-theme-styles'
@@ -7,7 +8,6 @@ const SETTINGS_CARD = "[role='dialog'][data-shortcut-modal='settings']"
 const SETTINGS_LAYER = `div[role='presentation']:has(> [aria-hidden='true'] + ${SETTINGS_CARD})`
 const SETTINGS = `${SETTINGS_LAYER} > ${SETTINGS_CARD}`
 const WEBGL_SESSION_PANEL = "aside[data-session-panel='docked'][data-asuka-liquid-surface='webgl']"
-const DAYLIGHT_SESSION_PANEL = "body[data-asuka-school-theme='light'][data-asuka-liquid-engine='webgl']"
 const USER_BUBBLE = "[data-chat-flow-kind]:is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'], [data-chat-flow-kind='question-reply']) [class*='_bubble']:not([class*='_bubbleWidth'], [role='tooltip'])"
 
 export const ASUKA_STYLES = String.raw`
@@ -218,49 +218,69 @@ body[data-asuka-school-theme] [data-global-panel] :is([data-plugin-panel], [data
 body[data-asuka-school-theme] [data-plugin-body] {
   border-radius: inherit;
 }
-body[data-asuka-school-theme] [data-plugin-bar][data-natural]::before {
+/* The sticky workspace bar itself paints the background in DSH. Keep its
+   positioning and divider geometry and put CSS frost on its paint layer only. */
+body[data-asuka-school-theme] ${PLUGINS_BAR} {
+  background: transparent;
+  border-bottom-color: var(--asuka-page-edge);
+  border-radius: var(--asuka-floating-radius) var(--asuka-floating-radius) 0 0;
+}
+body[data-asuka-school-theme] ${PLUGINS_BAR}::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
   background: var(--asuka-glass-sheen), var(--asuka-settings-glass-fallback);
   backdrop-filter: blur(38px);
-  box-shadow: inset 0 -1px var(--asuka-page-edge);
 }
-/* Keep the host's own sticky list and scrolling element. Details and tasks
-   have ordinary headings; pin those to the same scrollport origin. */
-body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl']) {
+body[data-asuka-school-theme] ${CONTRIBUTED_HEADING} {
+  padding-block: calc(16px + var(--dsh-frame-top-clearance, 0px)) 16px;
+}
+body[data-asuka-school-theme] ${TASK_HEADING} {
+  padding-block: 16px;
+}
+body[data-asuka-school-theme] ${PLUGINS_BAR} + * {
+  margin-block-start: var(--asuka-floating-gap);
+}
+body[data-asuka-school-theme] ${PLUGINS_WORKSPACE} {
+  --mine-top-offset: calc(var(--plugin-header-compact-height) + 1px + var(--asuka-floating-gap));
+}
+body[data-asuka-school-theme] :is(${PLUGINS_MOBILE_BAR}, ${PLUGINS_SEARCH_HEADER}) {
+  background: var(--asuka-glass-sheen), var(--asuka-settings-glass-fallback);
+}
+body[data-asuka-school-theme] ${PLUGINS_MOBILE_BAR} {
+  border-radius: var(--asuka-floating-radius) var(--asuka-floating-radius) 0 0;
+}
+/* Pins the ordinary headings to the native scrollport once their glass is
+   ready. Their resting box is already sized, so marking them cannot shift it. */
+body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl']:is([data-plugin-body], [class*='_pageScroll'])) {
   box-shadow: none;
 }
-body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl'])::before,
-body[data-asuka-liquid-engine='webgl'] [data-plugin-bar][data-natural]:has(> [data-asuka-liquid-surface])::before,
-body[data-asuka-liquid-engine='webgl'] [data-plugin-bar][data-natural]:has(> [data-asuka-liquid-surface])::after {
+body[data-asuka-liquid-engine='webgl'] [data-global-panel]:has([data-asuka-liquid-surface='webgl']:is([data-plugin-body], [class*='_pageScroll']))::before,
+body[data-asuka-liquid-engine='webgl'] ${PLUGINS_BAR}[data-asuka-liquid-surface='webgl']::before {
   content: none;
 }
 body[data-asuka-liquid-engine='webgl'] [data-global-panel] [data-asuka-liquid-surface] {
   border-radius: var(--asuka-floating-radius);
 }
-/* More already has its own header outside the native scrolling body. */
-body[data-asuka-liquid-engine='webgl'] [data-plugin-panel] > header[data-window-drag]:has(+ [data-plugin-body]) {
-  padding-block: calc(16px + var(--dsh-frame-top-clearance, 0px)) 16px;
-  margin-bottom: var(--asuka-floating-gap);
+body[data-asuka-liquid-engine='webgl'] ${PLUGINS_BAR}[data-asuka-liquid-surface='webgl'] {
+  border-bottom-color: transparent;
 }
-body[data-asuka-liquid-engine='webgl'] [data-global-panel] :is(
-  [class*='_pageHeading'], [data-plugin-body] > :not([data-plugin-bar]) > [data-window-drag]
-)[data-asuka-liquid-surface] {
+body[data-asuka-liquid-engine='webgl'] :is(${TASK_HEADING}, ${CONTRIBUTED_HEADING})[data-asuka-liquid-surface='webgl'] {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding-block: 16px;
 }
 body[data-asuka-liquid-engine='webgl'] [data-global-panel] [style*='--asuka-page-clip:'] {
   clip-path: inset(var(--asuka-page-clip) -12px -12px);
 }
-body[data-asuka-liquid-engine='webgl'] [data-plugin-panel] [data-plugin-body] > :has(> [data-window-drag][data-asuka-liquid-surface]):not([data-plugin-bar]) {
-  background: transparent;
-  box-shadow: none;
-}
 body[data-asuka-school-theme] [data-plugin-panel] :is(
   [data-plugin-package], [data-plugin-item], [data-market-entry], [data-plugin-row], [data-market-version],
-  [data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-market-detail],
-  [role='tablist'], :has(> input[type='search'])
-),
+  [data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-plugin-section-detail], [data-market-detail],
+  [role='tablist']:not([data-plugin-bar] *), :has(> input:is([type='search'], [role='searchbox']))
+):not([data-plugin-scroll-list] *),
 body[data-asuka-school-theme] [data-testid='task-manager-page'] :is(
   [data-testid='schedule-recommendations'] > ul > li, [role='group']:has(> [aria-pressed]), :has(> input[type='search'])
 ) {
@@ -268,10 +288,11 @@ body[data-asuka-school-theme] [data-testid='task-manager-page'] :is(
   box-shadow: inset 0 0 0 1px var(--asuka-page-edge);
   border-radius: var(--dsw-radius-lg);
 }
-body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-market-detail]) {
-  padding-inline: clamp(12px, 2vw, 24px);
+body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-detail], [data-plugin-item-detail], [data-plugin-row-detail], [data-plugin-section-detail], [data-market-detail]) {
+  box-sizing: border-box;
+  padding: 16px clamp(12px, 2vw, 24px);
 }
-body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-package], [data-plugin-item], [data-market-entry]):is(:hover, :focus-within, [data-plugin-highlight]) {
+body[data-asuka-school-theme] [data-plugin-panel] :is([data-plugin-package], [data-plugin-item], [data-market-entry]):not([data-plugin-scroll-list] *):is(:hover, :focus-within, [data-plugin-highlight]) {
   background-color: var(--asuka-settings-glass-fallback);
 }
 body[data-asuka-school-theme] [data-plugin-panel] [data-tone='info'] {
@@ -282,37 +303,35 @@ body[data-asuka-school-theme] [data-plugin-panel] [data-tone='info'] {
 body[data-asuka-school-theme] aside[data-session-panel] {
   z-index: 3;
   border-radius: var(--asuka-floating-radius);
-  background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 87%, transparent);
-  box-shadow: inset 0 1px 0 var(--asuka-glass-highlight), inset 0 0 0 1px var(--asuka-glass-edge), 0 4px 14px var(--asuka-glass-shadow);
+  background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 94%, transparent);
+  box-shadow: inset 0 0 0 1px var(--asuka-page-edge), 0 4px 14px var(--asuka-glass-shadow);
 }
 body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] ${WEBGL_SESSION_PANEL} {
   background: transparent;
   box-shadow: none;
 }
-body[data-asuka-school-theme] aside[data-session-panel] [data-session-panel-section] {
-  background-color: color-mix(in srgb, var(--asuka-settings-glass-fallback) 56%, transparent);
-  border-radius: var(--dsw-radius-lg);
+/* The host uses a high-specificity nth-child selector for static separators.
+   Keep its separate reordering indicator and focus outlines. */
+body[data-asuka-school-theme] aside[data-session-panel] > [data-session-panel-section] {
+  border-top: 0 !important;
+  margin-block-end: 3px;
 }
-body[data-asuka-liquid-engine='webgl'] ${WEBGL_SESSION_PANEL} [data-session-panel-section] {
-  background: transparent;
-  text-shadow: var(--asuka-session-panel-text-halo, 0 0 3px var(--asuka-settings-glass-fallback));
+body[data-asuka-school-theme] aside[data-session-panel] [data-section-collapse] > span {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 650;
 }
-/* The wallpaper mask fades out here. Lift only the glyphs above the raw image;
-   leave the panel and sections painted exclusively by the structural shader. */
-${DAYLIGHT_SESSION_PANEL} ${WEBGL_SESSION_PANEL} {
-  --dsw-alias-label-primary: #111B24;
-  --dsw-alias-label-secondary: #182633;
-  --asuka-page-muted: #1E2F3D;
-  --asuka-session-panel-halo-core: rgb(246 250 252 / 0.94);
-  --asuka-session-panel-halo-soft: rgb(244 249 252 / 0.8);
-  --asuka-session-panel-text-halo: 0 0 2px var(--asuka-session-panel-halo-core), 0 1px 8px var(--asuka-session-panel-halo-soft);
+body[data-asuka-school-theme] aside[data-session-panel] :is([data-activity-time], [data-row-part='detail']) {
+  color: var(--dsw-alias-label-secondary);
+  font-weight: 500;
 }
-${DAYLIGHT_SESSION_PANEL}[data-asuka-school-scene='morning'] ${WEBGL_SESSION_PANEL} {
-  --asuka-session-panel-halo-core: rgb(255 251 247 / 0.92);
-  --asuka-session-panel-halo-soft: rgb(255 250 245 / 0.78);
+body[data-asuka-school-theme='light'] aside[data-session-panel] [data-activity-icon='attention'] {
+  color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 62%, var(--dsw-alias-label-primary));
 }
-${DAYLIGHT_SESSION_PANEL} ${WEBGL_SESSION_PANEL} [data-session-panel-section] svg {
-  filter: drop-shadow(0 0 1px var(--asuka-session-panel-halo-core)) drop-shadow(0 1px 3px var(--asuka-session-panel-halo-soft));
+body[data-asuka-school-theme='light'] aside[data-session-panel] [data-activity-icon='done'] {
+  color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 68%, var(--dsw-alias-label-primary));
+}
+body[data-asuka-school-theme='light'] aside[data-session-panel] [data-activity-icon='failed'] {
+  color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 70%, var(--dsw-alias-label-primary));
 }
 /* The native reserve is binary at the 1px probe threshold. While AppFrame
    moves, spend only the remaining free width rather than dropping ~300px of
@@ -343,19 +362,19 @@ ${DAYLIGHT_SESSION_PANEL} ${WEBGL_SESSION_PANEL} [data-session-panel-section] sv
   }
 }
 body[data-asuka-school-theme] aside[data-session-panel='overlay'] {
-  background-color: var(--asuka-settings-glass-fallback);
+  background-color: var(--asuka-overlay-fill);
+  -webkit-backdrop-filter: blur(22px) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
+  backdrop-filter: blur(22px) saturate(var(--asuka-glass-saturate)) brightness(var(--asuka-glass-brightness));
 }
-body[data-asuka-school-theme] aside[data-session-panel]:not([data-asuka-liquid-surface='webgl']) {
-  backdrop-filter: blur(var(--asuka-glass-blur));
+body[data-asuka-school-theme] aside[data-session-panel='docked']:not([data-asuka-liquid-surface='webgl']) {
+  -webkit-backdrop-filter: blur(26px);
+  backdrop-filter: blur(26px);
 }
 /* React can remount a fitting aside after the renderer's frame. Reserve its
    layout but present text and glass together on the first successful draw. */
 body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] aside[data-session-panel='docked']:not([data-asuka-liquid-surface='webgl']) {
   visibility: hidden;
   backdrop-filter: none;
-}
-body[data-asuka-school-theme] [data-session-panel-section] + [data-session-panel-section] {
-  border-top: 1px solid var(--asuka-glass-edge-soft);
 }
 /* Settings cards, provider editors, plugin configuration and installation
    use different aliases. Scope the shared palette to their actual roots. */
@@ -384,11 +403,16 @@ body[data-asuka-school-theme] :is(
 body[data-asuka-school-theme] :is([data-agent-preset-id], [data-global-panel]) [data-tone='solid'] {
   color: var(--dsw-alias-label-primary-inverted);
 }
-body[data-asuka-school-theme='light'] :is([data-global-panel], aside[data-session-panel], [role='dialog'][class*='_installDialog']) {
+body[data-asuka-school-theme='light'] :is([data-global-panel], [role='dialog'][class*='_installDialog']) {
   --dsw-alias-label-primary: #202D38;
   --dsw-alias-label-secondary: #293B48;
   --asuka-page-muted: #304452;
   --asuka-page-card: rgb(255 255 255 / 0.68);
+}
+body[data-asuka-school-theme='light'] aside[data-session-panel] {
+  --dsw-alias-label-primary: #111B24;
+  --dsw-alias-label-secondary: #293B48;
+  --asuka-page-muted: #304452;
 }
 body[data-asuka-school-theme='dark'] :is([data-global-panel], aside[data-session-panel], [role='dialog'][class*='_installDialog']) {
   --dsw-alias-label-primary: #F4F0E9;
@@ -1012,12 +1036,12 @@ body[data-asuka-school-theme] [data-slot='sidebar'] [data-sidebar-scrollport] + 
   background: none;
 }
 /* Stable semantic details: the palette is applied by presentation.ts, while these make its school motif tangible. */
-body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']) {
+body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']):not(:where([data-section-collapse])) {
   border-radius: 8px;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 1px 0 rgb(20 32 40 / 0.08);
   transition: box-shadow 160ms ease;
 }
-body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']):not(:disabled):hover {
+body[data-asuka-school-theme][data-asuka-school-details='true'] :is(button, [role='button']):not(:where([data-section-collapse])):not(:disabled):hover {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 15px rgb(37 57 69 / 0.14);
 }
 /* Give the wordmark's frame room without squeezing its SVG or the collapse

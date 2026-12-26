@@ -1,10 +1,68 @@
 # Compatibility
 
-Version `3.4.1` targets DSH `0.3.0-rc.4` with Cordis `4.2.1` and
-Schemastery `3.20.1`. The CLI requires
+Version `3.5.0` targets DSH `0.4.0-alpha.1` with Cordis `4.2.2-alpha.3` and
+Schemastery `3.20.2-alpha.3`. The CLI requires
 Node.js `^24.22.3 || >=26.13.1`, the Web frontend runs React `19.3.1`, and the
-workspace uses pnpm `11.19.0`. Published `3.4.0` targets DSH `0.3.0-rc.2`,
+workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
+`3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
+
+## DSH 0.4.0-alpha.1 adaptation (2026-12-24, included in 3.5.0)
+
+The Host settings and WebServer contracts, lazy-CJS loading, eight Client
+package injections, four service injections, three additive slots, Session
+rename and 86 theme tokens remain compatible. All 13 DSH peer declarations
+pin `0.4.0-alpha.1`. The Plugins workspace now measures the outer sticky
+`[data-plugin-bar]` and leaves the native desktop navigation and compact
+search/back controls in place. A contributed subpage instead uses the native
+`DetailTop` row before the `plugins.tab` wrappers. Those wrappers use
+`display: contents`, so clipping applies to the contributed content boxes.
+
+- **Automated (Node.js `24.22.3`, pnpm `11.19.0`):** frozen install, build,
+  136 tests in 15 files, TypeScript/asset/contrast/package checks and a 70-file
+  pack dry run passed. The archive excludes private assets, internal docs and
+  the README preview. The full and production-only `pnpm audit` runs each
+  reported zero known vulnerabilities in the plugin workspace's dependency graph.
+- **Isolated Host:** installed the final local `3.5.0` tarball in a fresh
+  `DSH_HOME` with CLI `0.4.0-alpha.1`. All 70 archive files matched the built
+  and installed files byte for byte, including the Host and lazy-CJS Client
+  entries. Anonymous GET and HEAD returned `200`, `image/webp`, `nosniff`,
+  the expected `Content-Length`, and `public, max-age=31536000, immutable`
+  for each allowlisted wallpaper. HEAD returned no body; GET matched all
+  three WebPs (289,670, 122,354 and 63,076 bytes). POST returned `405` with
+  `Allow: GET, HEAD` on all three; the unknown asset returned `404`. The
+  isolated `0.3.0-rc.4` CLI rejected the `3.5.0` start-of-round and final builds
+  for incompatible DSH peers.
+- **Ubuntu 24.04 / Headless Chrome `158.0.8127.36` (ANGLE SwiftShader):**
+  compared the opening and final `3.5.0` builds with the same scenes and
+  fixture transcript at 100% wallpaper opacity. Captures pair whole windows
+  with panel crops: docked at `1440×900` and floating at `735×860` in all three
+  scenes, Morning and Night floating with the rightbar visible at `1120×860`,
+  and Morning context-loss fallback. The native sections collapsed, reopened
+  and showed keyboard focus in both layouts. Morning and Night composer
+  menus were captured separately because opening the menu closes the floating
+  Session panel. In those paired rightbar and menu views, the sidebar, header,
+  composer, rightbar and menu kept the same geometry and material styles.
+- **Plugins and Automation (final tarball):** checked My plugins, package and
+  built-in detail, Discover and Automation in Morning/Noon/Night. The
+  public `plugins.tab` fixture opened a contributed subpage. Its sticky back
+  row and shader draw both measured 46px, the wallpaper gap stayed 10px and
+  the scroll offset stayed at 350px. At `735×620`, search and Back to plugins
+  remained pinned while list/detail content scrolled underneath; the desktop
+  navigation rail stayed pinned at `1440×540`. Forced context loss restored
+  38px CSS frost and removed clips. Restoration produced fresh WebGL draws,
+  and Theme Off restored native paint. The final Session, Plugins and preview
+  browser runs reported no console warnings, console errors or page exceptions.
+- **Additional visual regressions (pre-final `3.5.0` package):** checked
+  wide/narrow rightbar push, split and fullscreen, the workspace picker,
+  Session overlay and fallback, and both plugin and system reduced motion.
+  The sticky code banner and Copy stayed fixed across 220px of scrolling,
+  and the active composer retained its live backdrop. The clean `1440×900`
+  [README preview](images/theme-asuka-preview.png) regenerated from the final
+  tarball matched the existing PNG byte for byte. Browser checks use isolated
+  profiles and local fixtures; Discover was checked without a remote index
+  configured. The checks do not exercise a remote model service or measure
+  desktop hardware GPU performance.
 
 ## DSH 0.3.0-rc.4 adaptation (2026-12-22, included in 3.4.1)
 

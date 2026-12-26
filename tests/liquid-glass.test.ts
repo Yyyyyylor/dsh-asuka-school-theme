@@ -4,13 +4,21 @@ import { BLUR_FRAGMENT_SHADER, GLASS_FRAGMENT_SHADER, MAX_RIPPLES_PER_SURFACE, W
 import {
   ACTIVE_COMPOSER,
   classifyLiquidSurface,
+  CONTRIBUTED_HEADING,
   coverTransform,
   intersectRects,
   liquidBevel,
   pageGlassRects,
   parseMaskStop,
+  PLUGINS_BAR,
+  PLUGINS_DETAIL,
+  PLUGINS_MOBILE_BAR,
+  PLUGINS_SEARCH_HEADER,
+  PLUGINS_SUBPAGE,
+  PLUGINS_WORKSPACE,
   presentationPalette,
   sceneTint,
+  surfaceOptics,
 } from '../src/client/liquid-glass-surfaces.js'
 import { publishWallpaperVisualState } from '../src/client/wallpaper/optics-state.js'
 
@@ -45,7 +53,7 @@ class FakeElement {
     return this.kind === 'hero' && selector.includes("[data-phase='hero'] [data-composer-card]")
   }
   closest(selector: string): FakeElement | null {
-    if (selector === '[hidden]' || selector.startsWith('div:has') || selector.startsWith('[data-dockkit-')) return null
+    if (selector === '[hidden]' || selector === PLUGINS_DETAIL || selector.startsWith('div:has') || selector.startsWith('[data-dockkit-')) return null
     return this
   }
   getAttribute(name: string): string | null { return this.attributes.get(name) ?? null }
@@ -56,7 +64,17 @@ class FakeElement {
   removeEventListener(name: string, listener: EventListener): void { this.listeners.set(name, (this.listeners.get(name) ?? []).filter(item => item !== listener)) }
   dispatch(name: string, event: object): void { for (const listener of this.listeners.get(name) ?? []) listener(event as Event) }
   contains(): boolean { return true }
+  querySelector(_selector: string): FakeElement | null { return null }
   getBoundingClientRect(): DOMRect { return { left: 30, top: 40, right: 330, bottom: 440, width: 300, height: 400 } as DOMRect }
+}
+
+function pageRow(kind: string, top: number, height: number) {
+  const row = Object.assign(new FakeElement(kind), {
+    style: { getPropertyValue: () => '', setProperty: vi.fn(), removeProperty: vi.fn() },
+  })
+  const rect = row.getBoundingClientRect()
+  row.getBoundingClientRect = () => ({ ...rect, top, height, bottom: top + height } as DOMRect)
+  return row
 }
 
 function makeHarness() {
@@ -152,6 +170,7 @@ describe('WebGL surface geometry and shader contracts', () => {
   it('bounds circular bevels, computes right-aligned cover geometry, and clips viewport rectangles', () => {
     expect(liquidBevel(600, 48, 'header')).toBeCloseTo(16)
     expect(liquidBevel(80, 800, 'rightbar')).toBeCloseTo(80 / 3)
+    expect(liquidBevel(300, 298, 'session-panel')).toBe(24)
     expect(coverTransform(1600, 900, 1000, 800)).toEqual({ scale: 0.8888888888888888, width: 1422.2222222222222, height: 800, offsetX: -422.2222222222222, offsetY: 0 })
     expect(intersectRects(
       { left: 0, top: 0, right: 100, bottom: 100, width: 100, height: 100 },
@@ -206,20 +225,11 @@ describe('WebGL surface geometry and shader contracts', () => {
 
   it('uses the sticky heading paint height but the full scrollport width for each page surface', () => {
     const scroll = { left: 290, top: 10, right: 1430, bottom: 890, width: 1140, height: 880 }
-    const heading = { ...scroll, left: 380, width: 960, height: 80, bottom: 90 }
-    const rest = pageGlassRects(scroll, heading, 10)
+    const rest = pageGlassRects(scroll, 80, 10)
     expect(rest.heading).toEqual({ ...scroll, height: 80, bottom: 90 })
     expect(rest.body).toEqual({ ...scroll, top: 100, height: 790 })
-    expect(pageGlassRects(scroll, { ...heading, height: 64 }, 10).body.top).toBe(84)
-    expect(pageGlassRects({ ...scroll, bottom: 60, height: 50 }, heading, 10).body.height).toBe(0)
-  })
-
-  it('expands the external More heading without reserving a second header inside the scrollport', () => {
-    const scroll = { left: 290, top: 80, right: 1430, bottom: 890, width: 1140, height: 810 }
-    const heading = { left: 380, top: 10, right: 1340, bottom: 70, width: 960, height: 60 }
-    const page = pageGlassRects(scroll, heading, 10, true)
-    expect(page.heading).toEqual({ ...heading, left: 290, right: 1430, width: 1140 })
-    expect(page.body).toEqual(scroll)
+    expect(pageGlassRects(scroll, 64, 10).body.top).toBe(84)
+    expect(pageGlassRects({ ...scroll, bottom: 60, height: 50 }, 80, 10).body.height).toBe(0)
   })
 
   it('uses one tint for normal and fullscreen panes at every scene opacity', () => {
@@ -230,9 +240,65 @@ describe('WebGL surface geometry and shader contracts', () => {
     }
   })
 
+  it('softens only Session reflections and increases tint with wallpaper strength', () => {
+    for (const period of ['morning', 'noon', 'night'] as const) {
+      for (const opacity of [0, 0.5, 1]) {
+        for (const decorative of [true, false]) {
+          const sidebar = surfaceOptics('sidebar', period, opacity, decorative)
+          const session = surfaceOptics('session-panel', period, opacity, decorative)
+          expect(sidebar.tint).toEqual(sceneTint(period, opacity))
+          expect(surfaceOptics('hero-composer', period, opacity, decorative)).toEqual(sidebar)
+          expect(surfaceOptics('rightbar', period, opacity, decorative)).toEqual(sidebar)
+          expect(session.spec).toBeCloseTo(sidebar.spec * 0.32)
+          expect(session.film).toBeCloseTo(sidebar.film * 0.45)
+          expect(session.tint.slice(0, 3)).toEqual(sidebar.tint.slice(0, 3))
+          expect(session.tint[3]).toBeCloseTo(sidebar.tint[3] + 0.24 * opacity)
+          expect(surfaceOptics('page-body', period, opacity, decorative).tint[3]).toBeCloseTo(sidebar.tint[3] + 0.25 * opacity)
+        }
+      }
+    }
+  })
+
   it('retains bounded pointer reflection geometry', () => {
     expect(glassHighlight(400, 200, 200, 100).strength).toBe(0)
     expect(glassHighlight(400, 200, 4, 100).strength).toBeCloseTo(0.527)
+  })
+
+  it('deletes only live WebGL handles when retiring a renderer after context restoration', async () => {
+    const { createLiquidGlassWebGL } = await vi.importActual<typeof import('../src/client/liquid-glass-webgl.js')>('../src/client/liquid-glass-webgl.js')
+    const gl = {
+      createBuffer: () => ({}), bindBuffer: vi.fn(), bufferData: vi.fn(), deleteBuffer: vi.fn(),
+      createShader: () => ({}), shaderSource: vi.fn(), compileShader: vi.fn(), getShaderParameter: () => true, deleteShader: vi.fn(),
+      createProgram: () => ({}), attachShader: vi.fn(), linkProgram: vi.fn(), getProgramParameter: () => true, deleteProgram: vi.fn(),
+      getAttribLocation: () => 0, getUniformLocation: () => null, isContextLost: () => false,
+    }
+    const canvas = () => Object.assign(new EventTarget(), {
+      style: {}, setAttribute: vi.fn(), getContext: () => gl, remove: vi.fn(),
+    })
+    const liveCanvas = canvas()
+    const lostCanvas = canvas()
+    const createElement = vi.fn().mockReturnValueOnce(liveCanvas).mockReturnValueOnce(lostCanvas)
+    const root = { defaultView: {}, body: { prepend: vi.fn() }, getElementById: () => null, createElement } as unknown as Document
+
+    createLiquidGlassWebGL(root, vi.fn(), vi.fn())!.destroy()
+    expect(gl.deleteBuffer).toHaveBeenCalledTimes(1)
+    expect(gl.deleteProgram).toHaveBeenCalledTimes(3)
+    expect(liveCanvas.remove).toHaveBeenCalledOnce()
+    gl.deleteBuffer.mockClear()
+    gl.deleteProgram.mockClear()
+
+    const onLost = vi.fn()
+    const onRestored = vi.fn(() => retired.destroy())
+    const retired = createLiquidGlassWebGL(root, onLost, onRestored)!
+    const loss = new Event('webglcontextlost', { cancelable: true })
+    lostCanvas.dispatchEvent(loss)
+    expect(loss.defaultPrevented).toBe(true)
+    expect(onLost).toHaveBeenCalledOnce()
+    lostCanvas.dispatchEvent(new Event('webglcontextrestored'))
+    expect(onRestored).toHaveBeenCalledOnce()
+    expect(gl.deleteBuffer).not.toHaveBeenCalled()
+    expect(gl.deleteProgram).not.toHaveBeenCalled()
+    expect(lostCanvas.remove).toHaveBeenCalledOnce()
   })
 })
 
@@ -300,31 +366,101 @@ describe('demand-driven WebGL scheduler', () => {
   it('clips a contributed page below its sticky crumb through a display:contents slot and restores on Off', () => {
     visualState()
     const h = makeHarness()
-    const row = Object.assign(new FakeElement('form'), {
-      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
-    })
-    const slot = Object.assign(new FakeElement('slot'), { children: [row] })
+    const row = pageRow('form', 40, 300)
+    const item = Object.assign(new FakeElement('slot item'), { children: [row] })
+    item.matches = selector => selector.includes('[data-slot-item]')
+    const slot = Object.assign(new FakeElement('slot'), { children: [item] })
     slot.matches = selector => selector.includes('[data-slot]')
-    const crumb = Object.assign(new FakeElement('crumb'), { nextElementSibling: slot })
-    crumb.matches = selector => selector.includes('[data-window-drag]:has(+ [data-slot="plugins.tab"])')
+    const wrapper = new FakeElement('tab page')
+    wrapper.matches = selector => selector === PLUGINS_SUBPAGE
+    const crumb = Object.assign(new FakeElement('crumb'), { nextElementSibling: null as FakeElement | null })
+    crumb.matches = selector => crumb.nextElementSibling !== null && selector.includes(CONTRIBUTED_HEADING)
     crumb.getBoundingClientRect = () => ({ left: 50, top: 40, height: 46, width: 260, right: 310, bottom: 86 } as DOMRect)
-    const scroll = Object.assign(new FakeElement('scroll'), { querySelector: () => crumb })
+    const scroll = Object.assign(new FakeElement('scroll'), { querySelector: () => crumb.nextElementSibling ? crumb : null })
     scroll.matches = selector => selector.startsWith('[data-plugin-body],')
     scroll.closest = crumb.closest = selector => scroll.matches(selector) ? scroll : null
     vi.spyOn(h.root, 'querySelectorAll').mockReturnValue([scroll, crumb] as unknown as NodeListOf<Element>)
     vi.spyOn(h.root.defaultView!, 'getComputedStyle').mockImplementation(element => ({
-      display: element === (slot as unknown as Element) ? 'contents' : 'block',
+      display: [slot, item].includes(element as unknown as typeof slot) ? 'contents' : 'block',
       getPropertyValue: () => '10px',
     } as CSSStyleDeclaration))
     const dispose = installLiquidGlass(h.root)
+    h.flush()
+    expect(crumb.hasAttribute('data-asuka-liquid-surface')).toBe(false)
+    crumb.nextElementSibling = slot
+    h.mutate({ type: 'childList', target: wrapper, addedNodes: [slot] })
     h.flush()
     expect(render.mock.lastCall![0].surfaces).toMatchObject([
       { kind: 'page-body', rect: { top: 96 } },
       { kind: 'page-heading', rect: { top: 40, width: 300 } },
     ])
     expect(row.style.setProperty).toHaveBeenCalledWith('--asuka-page-clip', '56px')
-    publishWallpaperVisualState(undefined)
+    crumb.nextElementSibling = null
+    h.mutate({ type: 'childList', target: wrapper, addedNodes: [], removedNodes: [slot] })
+    h.flush()
+    expect(crumb.hasAttribute('data-asuka-liquid-surface')).toBe(false)
     expect(row.style.removeProperty).toHaveBeenCalledWith('--asuka-page-clip')
+    crumb.nextElementSibling = slot
+    h.mutate({ type: 'childList', target: wrapper, addedNodes: [slot] })
+    h.flush()
+    publishWallpaperVisualState(undefined)
+    expect(row.style.removeProperty).toHaveBeenCalledTimes(2)
+    dispose()
+  })
+
+  it('paints the outer Installed bar and clips scrolled content without clipping the workspace or pinned controls', () => {
+    visualState()
+    const h = makeHarness()
+    const detail = pageRow('detail', -20, 600)
+    const list = pageRow('list', 50, 600)
+    const search = pageRow('pinned search', 103, 60)
+    const back = pageRow('pinned back row', 103, 48)
+    let compact = false
+    let viewingDetail = true
+    const workspace = Object.assign(pageRow('workspace', -50, 700), {
+      querySelector: (selector: string) => {
+        if (selector.startsWith(PLUGINS_MOBILE_BAR)) return compact && viewingDetail ? back : null
+        if (selector.startsWith(PLUGINS_SEARCH_HEADER)) return compact && !viewingDetail ? search : null
+        if (selector.startsWith(PLUGINS_DETAIL)) return viewingDetail ? detail : null
+        return list
+      },
+    })
+    workspace.matches = selector => selector === PLUGINS_WORKSPACE
+    const bar = Object.assign(pageRow('workspace bar', 40, 52.5), { nextElementSibling: workspace })
+    bar.matches = selector => selector.includes(PLUGINS_BAR)
+    const scroll = Object.assign(new FakeElement('scroll'), { querySelector: () => bar })
+    scroll.matches = selector => selector.startsWith('[data-plugin-body],')
+    scroll.closest = bar.closest = selector => scroll.matches(selector) ? scroll : null
+    vi.spyOn(h.root, 'querySelectorAll').mockReturnValue([scroll, bar] as unknown as NodeListOf<Element>)
+    vi.spyOn(h.root.defaultView!, 'getComputedStyle').mockReturnValue({
+      getPropertyValue: () => '10px',
+    } as unknown as CSSStyleDeclaration)
+    const dispose = installLiquidGlass(h.root)
+    h.flush()
+    expect(render.mock.lastCall![0].surfaces).toMatchObject([
+      { kind: 'page-body', rect: { top: 102.5, width: 300 } },
+      { kind: 'page-heading', element: bar, rect: { top: 40, height: 52.5, width: 300 } },
+    ])
+    expect(detail.style.setProperty).toHaveBeenLastCalledWith('--asuka-page-clip', '122.5px')
+    expect(workspace.style.setProperty).not.toHaveBeenCalled()
+    expect(list.style.setProperty).not.toHaveBeenCalled()
+
+    const scrollPage = () => {
+      h.documentListeners.get('scroll')![0]({ target: scroll } as unknown as Event)
+      h.flush()
+    }
+    compact = true
+    scrollPage()
+    expect(detail.style.setProperty).toHaveBeenLastCalledWith('--asuka-page-clip', '171px')
+    expect(back.style.setProperty).not.toHaveBeenCalled()
+    viewingDetail = false
+    scrollPage()
+    expect(detail.style.removeProperty).toHaveBeenCalledWith('--asuka-page-clip')
+    expect(list.style.setProperty).toHaveBeenLastCalledWith('--asuka-page-clip', '113px')
+    expect(search.style.setProperty).not.toHaveBeenCalled()
+    callbacks.lost?.()
+    expect(list.style.removeProperty).toHaveBeenCalledWith('--asuka-page-clip')
+    expect(bar.hasAttribute('data-asuka-liquid-surface')).toBe(false)
     dispose()
   })
 
@@ -509,7 +645,7 @@ describe('demand-driven WebGL scheduler', () => {
     vi.spyOn(h.root.defaultView!, 'getComputedStyle').mockReturnValue({ opacity: '0.4' } as CSSStyleDeclaration)
     const dispose = installLiquidGlass(h.root)
     h.flush()
-    expect(render.mock.lastCall![0].surfaces[0]).toMatchObject({ kind: 'session-panel', bevel: 32, opacity: 0.4, clip: { top: 80 } })
+    expect(render.mock.lastCall![0].surfaces[0]).toMatchObject({ kind: 'session-panel', bevel: 24, opacity: 0.4, clip: { top: 80 } })
     aside.removeAttribute('data-session-panel-motion')
     vi.mocked(h.root.defaultView!.getComputedStyle).mockReturnValue({ opacity: '0.15' } as CSSStyleDeclaration)
     h.mutate({ type: 'attributes', target: aside, attributeName: 'data-session-panel-motion' })

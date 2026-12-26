@@ -9,12 +9,13 @@ Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 ## Preview
 
-![Theme-Asuka running in DeepSeek Harness 0.3.0-rc.4](docs/images/theme-asuka-preview.png)
+![Theme-Asuka running in DeepSeek Harness 0.4.0-alpha.1](docs/images/theme-asuka-preview.png)
 
 ## Compatibility
 
 | Theme-Asuka | DSH Web | Cordis | Node.js for DSH CLI |
 | --- | --- | --- | --- |
+| `3.5.0` | `0.4.0-alpha.1` | `4.2.2-alpha.3` | `^24.22.3` or `>=26.13.1` |
 | `3.4.1` (published) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
 | `3.4.0` (published) | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` or `>=26.13.1` |
 | `3.3.1` | `0.2.2-rc.5` | `4.1.0` | `>=24.9.0` |
@@ -34,8 +35,9 @@ Target: Ubuntu / WSL2 Ubuntu with DSH Web and Chrome. See the
   dsh plugin --profile web add dsh-asuka-school-theme
   ```
 
-Check the [npm package](https://www.npmjs.com/package/dsh-asuka-school-theme) and
-pin the version in either method if needed: `@3.4.1` for DSH `0.3.0-rc.4`,
+Check the [npm package](https://www.npmjs.com/package/dsh-asuka-school-theme)
+for availability and pin the version in either method: `@3.5.0` for DSH
+`0.4.0-alpha.1`, `@3.4.1` for `0.3.0-rc.4`,
 `@3.4.0` for `0.3.0-rc.2`,
 `@3.3.1` for `0.2.2-rc.5`, or `@3.3.0` for `0.2.1-rc.2`.
 
@@ -47,7 +49,7 @@ pin the version in either method if needed: `@3.4.1` for DSH `0.3.0-rc.4`,
 
   ```bash
   pnpm install && pnpm build && npm pack
-  dsh plugin --profile web add ./dsh-asuka-school-theme-3.4.1.tgz
+  dsh plugin --profile web add ./dsh-asuka-school-theme-3.5.0.tgz
   ```
 
   Use the exact filename printed by `npm pack`.
@@ -61,7 +63,11 @@ pin the version in either method if needed: `@3.4.1` for DSH `0.3.0-rc.4`,
 - **Liquid glass:** WebGL 1 adds curved bevel refraction, chromatic dispersion,
   specular rims, pointer rainbow highlights, and up to six overlapping click
   ripples. The active composer uses a live backdrop so scrolling replies and
-  code blocks show through. Crystal CSS glass covers cards, menus, Settings,
+  code blocks show through. The docked Session/Environment panel uses softer
+  refraction and clearer labels at full wallpaper strength; its floating form
+  uses the same translucent CSS fill as menus. The Plugins workspace has
+  separately refracted heading and content surfaces, with sticky navigation
+  and controls on wide and narrow screens. CSS glass covers cards, menus, Settings,
   and the workspace picker. WebGL loss immediately falls back to CSS glass;
   Theme Off restores the native appearance. See the
   [Liquid Glass implementation](docs/LIQUID-GLASS.md).
@@ -74,7 +80,7 @@ pin the version in either method if needed: `@3.4.1` for DSH `0.3.0-rc.4`,
 
 ## Privacy and assets
 
-The current source pins Schemastery `3.20.1` for Host validation. It serves three
+The current source pins Schemastery `3.20.2-alpha.3` for Host validation. It serves three
 bundled wallpapers through DSH and uses no credentials, telemetry, or postinstall
 scripts. See the [artwork license](assets/LICENSE.md), [asset notes](docs/ASSETS.md),
 and [Store review](STORE-REVIEW.md).

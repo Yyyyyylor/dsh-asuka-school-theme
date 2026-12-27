@@ -15,7 +15,7 @@ Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 | Theme-Asuka | DSH | Cordis | Node.js for DSH npm CLI |
 | --- | --- | --- | --- |
-| Local source build (unreleased) | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` or `>=26.13.1` |
+| `3.5.1` (published) | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` or `>=26.13.1` |
 | `3.5.0` (published) | `0.4.0-alpha.1` Web | `4.2.2-alpha.3` | `^24.22.3` or `>=26.13.1` |
 | `3.4.1` (published) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
 | `3.4.0` (published) | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` or `>=26.13.1` |
@@ -28,22 +28,27 @@ runtime. See the
 
 ## Install
 
-### Published packages — npm (Web UI or CLI)
+### Recommended — npm (Web or Desktop)
 
-- **Web UI:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme`.
-- **CLI:** Run on the DSH host:
+- **Web UI:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.1`.
+- **Web CLI:** Run on the DSH host:
 
   ```bash
-  dsh plugin --profile web add dsh-asuka-school-theme
+  dsh plugin --profile web add dsh-asuka-school-theme@3.5.1
   ```
 
+- **Desktop:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.1`.
+  Alternatively, launch Desktop once to initialize its profile, fully quit it,
+  then run the **Desktop-provided** `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.1`
+  and reopen Desktop. The npm-installed `dsh` cannot manage the Desktop profile.
+
 Check the [npm package](https://www.npmjs.com/package/dsh-asuka-school-theme)
-for availability and pin the version in either method: `@3.5.0` for DSH
-`0.4.0-alpha.1`, `@3.4.1` for `0.3.0-rc.4`,
+and pin the matching version: `@3.5.1` for DSH `0.4.0-rc.1`,
+`@3.5.0` for `0.4.0-alpha.1`, `@3.4.1` for `0.3.0-rc.4`,
 `@3.4.0` for `0.3.0-rc.2`,
 `@3.3.1` for `0.2.2-rc.5`, or `@3.3.0` for `0.2.1-rc.2`.
 
-### Local build for DSH `0.4.0-rc.1`
+### Alternatives
 
 Build from the `0.4.0-rc.1`-compatible checkout:
 
@@ -53,16 +58,9 @@ pnpm build
 npm pack
 ```
 
-The archive is named `dsh-asuka-school-theme-3.5.0.tgz` while the adaptation is
-unreleased. Keep it separate from the published `3.5.0` archive.
-
-- **Web:** Run `dsh plugin --profile web add /absolute/path/to/dsh-asuka-school-theme-3.5.0.tgz` on the DSH host.
-- **Desktop:** Open **Plugins → Add plugin** in DSH Desktop and use the local archive
-  path. Alternatively, launch Desktop once to initialize its profile, fully quit it, then use
-  the **Desktop-provided** `dsh plugin --profile desktop add /absolute/path/to/dsh-asuka-school-theme-3.5.0.tgz`
-  and reopen Desktop. The npm-installed `dsh` cannot manage the Desktop profile.
-
-For published versions, matching [GitHub Release archives](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
+The resulting `dsh-asuka-school-theme-3.5.1.tgz` can be supplied as an absolute
+path to the relevant Plugins UI or profile-specific CLI above. Matching
+[GitHub Release archives](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
 or fixed source tags (`github:Yyyyyylor/dsh-asuka-school-theme#<tag>`, requires Git)
 are also accepted as package specifiers.
 

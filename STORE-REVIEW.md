@@ -1,8 +1,8 @@
 # DSH Store review / 商店审查说明
 
-## Unreleased rc.1 adaptation / 未发布 rc.1 适配
+## Published 3.5.1 release / 3.5.1 版本说明
 
-当前源码清单版本仍为 `3.5.0`，准入目标为 DSH `0.4.0-rc.1`。13 个 DSH peer
+`3.5.1` 的准入目标为 DSH `0.4.0-rc.1`。13 个 DSH peer
 及对应开发依赖均精确固定为 `0.4.0-rc.1`，Cordis peer 为 `~4.3.0`。
 唯一直接运行依赖 `@deepseek-ai/schemastery@3.21.0` 声明
 `@deepseek-ai/cosmokit@~1.11.0` 与 `@standard-schema/spec@^1.1.0`，

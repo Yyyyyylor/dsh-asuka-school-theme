@@ -1,6 +1,6 @@
 # 项目索引
 
-本页是 `dsh-asuka-school-theme` 的维护入口。当前未发布源码面向 DeepSeek Harness `0.4.0-rc.1` Web / Desktop、Cordis `4.3.0` 与 Schemastery `3.21.0`，包含按需 WebGL 壁纸折射与 DOM 毛玻璃。已发布 npm `3.5.0` 对应 DSH Web `0.4.0-alpha.1`；`3.4.1` 对应 `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
+本页是 `dsh-asuka-school-theme` 的维护入口。`3.5.1` 面向 DeepSeek Harness `0.4.0-rc.1` Web / Desktop、Cordis `4.3.0` 与 Schemastery `3.21.0`，包含按需 WebGL 壁纸折射与 DOM 毛玻璃。npm `3.5.0` 对应 DSH Web `0.4.0-alpha.1`；`3.4.1` 对应 `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
 
 ## 从这里开始
 

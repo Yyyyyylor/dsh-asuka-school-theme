@@ -1,14 +1,14 @@
 # Compatibility
 
-The unreleased source build targets DSH `0.4.0-rc.1` Web and Desktop with Cordis
-`4.3.0` and Schemastery `3.21.0`. Its archive still carries version `3.5.0`;
-the published npm `3.5.0` targets DSH Web `0.4.0-alpha.1`. The npm CLI requires
+Version `3.5.1` targets DSH `0.4.0-rc.1` Web and Desktop with Cordis
+`4.3.0` and Schemastery `3.21.0`; npm `3.5.0` targets DSH Web
+`0.4.0-alpha.1`. The npm CLI requires
 Node.js `^24.22.3 || >=26.13.1`, the shared frontend uses React `19.3.1`, and
 the workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
 `3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
 
-## DSH 0.4.0-rc.1 adaptation (unreleased)
+## DSH 0.4.0-rc.1 adaptation (2026-12-27, included in 3.5.1)
 
 The rc.1 npm packages and upstream tag `dsh-v0.4.0-rc.1`
 (`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`) retain the Host settings and
@@ -33,7 +33,8 @@ Cordis has a `~4.3.0` peer range and a `4.3.0` development pin.
   138 tests in 15 files, type/asset/contrast/package checks, and a 70-file pack
   dry run passed. Full and production dependency audits reported zero known
   vulnerabilities.
-- **Isolated Web Host:** installed the local archive with CLI `0.4.0-rc.1`.
+- **Isolated Web Host:** installed a development archive, still labeled `3.5.0`,
+  with CLI `0.4.0-rc.1`; it was not the published `3.5.0` alpha package.
   All three allowlisted routes returned the expected WebP bytes and headers
   for GET/HEAD (`200`), rejected POST (`405`), and returned `404` for an unknown
   asset. All 70 archive files matched the source checkout and both isolated

@@ -15,7 +15,7 @@
 
 | Theme-Asuka | DSH | Cordis | npm 版 DSH CLI 的 Node.js 要求 |
 | --- | --- | --- | --- |
-| 本地源码构建（未发布） | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` 或 `>=26.13.1` |
+| `3.5.1`（已发布） | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` 或 `>=26.13.1` |
 | `3.5.0`（已发布） | `0.4.0-alpha.1` Web | `4.2.2-alpha.3` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.1`（已发布） | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.0`（已发布） | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` 或 `>=26.13.1` |
@@ -27,21 +27,26 @@ Web 的目标平台为 Ubuntu / WSL2 Ubuntu，使用 Chrome；Desktop 使用 DSH
 
 ## 安装
 
-### 已发布版本 — npm（Web 界面或 CLI）
+### 首推 — npm（Web 或 Desktop）
 
-- **Web 界面：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme`。
-- **CLI：** 在 DSH 主机上运行：
+- **Web 界面：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.1`。
+- **Web CLI：** 在 DSH 主机上运行：
 
   ```bash
-  dsh plugin --profile web add dsh-asuka-school-theme
+  dsh plugin --profile web add dsh-asuka-school-theme@3.5.1
   ```
 
+- **Desktop：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.1`。也可先启动
+  Desktop 初始化 profile，完全退出应用后，用 **Desktop 自带的**命令运行
+  `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.1`，然后重新打开 Desktop。
+  npm 版 `dsh` 无法管理 Desktop profile。
+
 可在 [npm 包页面](https://www.npmjs.com/package/dsh-asuka-school-theme)查看版本。
-两种方式均可固定版本：DSH `0.4.0-alpha.1` 用 `@3.5.0`，`0.3.0-rc.4` 用 `@3.4.1`，
+请固定匹配版本：DSH `0.4.0-rc.1` 用 `@3.5.1`，`0.4.0-alpha.1` 用 `@3.5.0`，`0.3.0-rc.4` 用 `@3.4.1`，
 `0.3.0-rc.2` 用 `@3.4.0`，
 `0.2.2-rc.5` 用 `@3.3.1`，`0.2.1-rc.2` 用 `@3.3.0`。
 
-### 本地构建 DSH `0.4.0-rc.1` 适配版
+### 备选方式
 
 在适配 `0.4.0-rc.1` 的源码目录中运行：
 
@@ -51,15 +56,8 @@ pnpm build
 npm pack
 ```
 
-适配版尚未发布，打包文件名仍为 `dsh-asuka-school-theme-3.5.0.tgz`，请与已发布的同名包分开保存。
-
-- **Web：** 在 DSH 主机运行 `dsh plugin --profile web add /绝对路径/dsh-asuka-school-theme-3.5.0.tgz`。
-- **Desktop：** 在 DSH Desktop 的**插件 → 添加插件**中输入本地归档路径。也可先启动
-  Desktop 初始化 profile，完全退出应用后，用 **Desktop 自带的**命令运行
-  `dsh plugin --profile desktop add /绝对路径/dsh-asuka-school-theme-3.5.0.tgz`，然后重新打开 Desktop。
-  npm 版 `dsh` 无法管理 Desktop profile。
-
-已发布版本也可使用匹配的 [GitHub Release 归档](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
+生成的 `dsh-asuka-school-theme-3.5.1.tgz` 可使用绝对路径，传给上述对应的插件界面或 profile CLI。
+也可使用匹配的 [GitHub Release 归档](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
 或固定源码标签（`github:Yyyyyylor/dsh-asuka-school-theme#<tag>`，主机需要 Git）。
 
 ## 功能与使用

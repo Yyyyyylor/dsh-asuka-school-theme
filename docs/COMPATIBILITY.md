@@ -1,11 +1,62 @@
 # Compatibility
 
-Version `3.5.0` targets DSH `0.4.0-alpha.1` with Cordis `4.2.2-alpha.3` and
-Schemastery `3.20.2-alpha.3`. The CLI requires
-Node.js `^24.22.3 || >=26.13.1`, the Web frontend runs React `19.3.1`, and the
-workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
+The unreleased source build targets DSH `0.4.0-rc.1` Web and Desktop with Cordis
+`4.3.0` and Schemastery `3.21.0`. Its archive still carries version `3.5.0`;
+the published npm `3.5.0` targets DSH Web `0.4.0-alpha.1`. The npm CLI requires
+Node.js `^24.22.3 || >=26.13.1`, the shared frontend uses React `19.3.1`, and
+the workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
 `3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
+
+## DSH 0.4.0-rc.1 adaptation (unreleased)
+
+The rc.1 npm packages and upstream tag `dsh-v0.4.0-rc.1`
+(`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`) retain the Host settings and
+WebServer APIs, the lazy-CJS loader, eight Client package injections, four
+service injections, three additive slots and the Session rename contract.
+The 13 DSH peers and matching development dependencies pin `0.4.0-rc.1`;
+Cordis has a `~4.3.0` peer range and a `4.3.0` development pin.
+
+- rc.1 places `data-session-panel-reserve` on `[data-conversation-content]`.
+  That marker expresses the docking preference. A separate 1px probe
+  determines whether the panel fits. The glass client observes the probe and
+  keeps the inset through the handoff between grid animation and the host
+  renderer. The reduced-motion styles match the native scrollport and probe
+  markers.
+- Desktop launches its own `desktop` profile and Web Host. It loads this
+  plugin's existing `platform: web` Client and forwards the relative wallpaper
+  routes through `dsh-app://app/`. Use Desktop's Plugins page or its bundled
+  CLI for installation. The wallpaper respects the native caption inset on
+  Linux and Windows, including fullscreen; the host retains its native drag
+  regions, caption controls and macOS title-bar clearance.
+- **Automated (Node.js `24.22.3`, pnpm `11.19.0`):** frozen install, build,
+  138 tests in 15 files, type/asset/contrast/package checks, and a 70-file pack
+  dry run passed. Full and production dependency audits reported zero known
+  vulnerabilities.
+- **Isolated Web Host:** installed the local archive with CLI `0.4.0-rc.1`.
+  All three allowlisted routes returned the expected WebP bytes and headers
+  for GET/HEAD (`200`), rejected POST (`405`), and returned `404` for an unknown
+  asset. All 70 archive files matched the source checkout and both isolated
+  installations byte for byte. The `0.4.0-alpha.1` CLI rejected this archive
+  because its 13 DSH peers require `0.4.0-rc.1`.
+- **Ubuntu 24.04 / Headless Chrome `158.0.8127.36` (ANGLE SwiftShader):**
+  checked Morning, Noon and Night, Session pin/unpin and the narrow overlay,
+  and sampled intermediate right-sidebar opening and closing frames. Checked
+  push, split and fullscreen layouts, DockKit initialization and tab drop
+  and activation, the composer attachment and model menus, General and
+  Theme-Asuka Settings, Plugins and a contributed subpage, both reduced-motion
+  controls, WebGL loss/recovery, and Theme Off. The TypeScript banner and Copy
+  button remained fixed across 220px of scrolling.
+- **Linux Desktop:** tested the official `0.4.0-rc.1` x64 AppImage (Electron
+  `44.11.5`) on an isolated Xvfb/Openbox display using SwiftShader. The three
+  `dsh-app://app/` wallpaper routes returned the same bytes, status codes and
+  headers as Web. Real X11 input moved the window from the blank caption,
+  opened the native Application menu, toggled the sidebar and maximized and
+  restored the window. Also checked the docked and floating Session panel,
+  Enter to commit a title edit, Settings and recovery of the native theme and
+  caption colors after Theme Off. The runs used a local fixture model. They
+  do not establish hardware GPU frame rates or native behavior on macOS or
+  Windows.
 
 ## DSH 0.4.0-alpha.1 adaptation (2026-12-24, included in 3.5.0)
 

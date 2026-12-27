@@ -38,6 +38,11 @@ body[data-asuka-school-theme]:not([data-asuka-school-reduce-motion='true']) [dat
   transition: opacity 420ms ease;
 }
 #asuka-school-wallpaper-root[data-enabled='true'] { opacity: var(--asuka-wallpaper-opacity, 0.12); }
+/* The Linux/Windows caption is painted by the frame below our viewport
+   wallpaper. Keep its native fill visible without changing any drag rects. */
+html[data-windows-titlebar] #asuka-school-wallpaper-root {
+  clip-path: inset(var(--dsh-frame-chrome-top, 0px) 0 0);
+}
 #asuka-school-liquid-canvas {
   position: fixed;
   inset: 0;
@@ -346,13 +351,13 @@ body[data-asuka-school-theme='light'] aside[data-session-panel] [data-activity-i
   body[data-asuka-school-theme] [data-conversation-variant='main'][data-content-phase='active'] {
     --dsh-chat-content-width-resolved: var(--dsh-chat-user-width, clamp(680px, 64cqw, 880px));
   }
-  body[data-asuka-liquid-engine='webgl'] [data-asuka-docked-chat][data-conversation-variant='main']:has([data-session-panel-reserve]) {
+  body[data-asuka-liquid-engine='webgl'] [data-conversation-content][data-asuka-docked-chat][data-conversation-variant='main'][data-session-panel-reserve] {
     --asuka-gutter: calc(100cqw - 2px - var(--dsh-scrollbar-width, 5px) - var(--dsh-chat-content-width-resolved));
     --asuka-free: calc(var(--asuka-gutter) - var(--dsh-composer-side-clearance) - 16px);
     --asuka-travel: max(0px, 100cqw - var(--asuka-pushed-width));
     --asuka-shortfall: max(0px, var(--dsh-chat-end-reserve) - var(--asuka-free));
     --asuka-release: calc(1 - var(--asuka-shortfall) / max(1px, var(--asuka-travel) + var(--asuka-shortfall)));
-    --dsh-chat-end-inset: max(0px, min(var(--asuka-free), max(var(--asuka-travel), var(--asuka-free) * var(--asuka-release)),
+    --dsh-chat-end-inset-resolved: max(0px, min(var(--asuka-free), max(var(--asuka-travel), var(--asuka-free) * var(--asuka-release)),
       2 * var(--dsh-chat-end-reserve) - var(--asuka-gutter)));
   }
   body[data-asuka-liquid-engine='webgl'] [data-animating]:has(> [data-rightbar-col])
@@ -1471,7 +1476,7 @@ body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
   [data-sidebar-right-panel] [data-dockkit-divider]
 ) { animation: none; transition: none !important; }
 body[data-asuka-school-theme][data-asuka-school-reduce-motion='true']
-:is([data-conversation-scroll], [data-chat-aside]):has([data-session-panel-moving]) {
+:is([data-conversation-scroll][data-session-panel-moving], [data-chat-aside]:has([data-session-panel-probe][data-session-panel-moving])) {
   transition: none !important;
 }
 /* The host uses animationend to release the motion marker and unmount on exit. */

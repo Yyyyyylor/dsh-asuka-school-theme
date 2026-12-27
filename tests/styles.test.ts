@@ -13,9 +13,14 @@ const settingsLayer = `div[role='presentation']:has(> [aria-hidden='true'] + ${s
 const settingsDialog = `${settingsLayer} > ${settingsCard}`
 
 describe('wallpaper compositing styles', () => {
+  it('keeps the Desktop caption fill visible using the native fullscreen-aware inset', () => {
+    expect(ASUKA_STYLES).toMatch(/html\[data-windows-titlebar\] #asuka-school-wallpaper-root \{\s*clip-path: inset\(var\(--dsh-frame-chrome-top, 0px\) 0 0\);\s*\}/)
+  })
+
   it('keeps the pinned gutter continuous during grid motion and clears only painted section fills', () => {
     expect(ASUKA_STYLES).toMatch(/\[data-asuka-liquid-engine='webgl'\] aside\[data-session-panel='docked'\]:not\(\[data-asuka-liquid-surface='webgl'\]\) \{\s+visibility: hidden;\s+backdrop-filter: none;/)
-    expect(ASUKA_STYLES).toMatch(/\[data-asuka-docked-chat\]\[data-conversation-variant='main'\][^{]+{[^}]+--dsh-chat-end-inset: max/)
+    expect(ASUKA_STYLES).toMatch(/\[data-conversation-content\]\[data-asuka-docked-chat\]\[data-conversation-variant='main'\]\[data-session-panel-reserve\] \{[^}]*--dsh-chat-end-inset-resolved: max/)
+    expect(ASUKA_STYLES).not.toContain(':has([data-session-panel-reserve])')
     expect(ASUKA_STYLES).toMatch(/aside\[data-session-panel='docked'\]\[data-asuka-liquid-surface='webgl'\] \{\s+background: transparent;\s+box-shadow: none;/)
     expect(ASUKA_STYLES).toMatch(/\[data-conversation-variant='main'\]\[data-content-phase='active'\] \{\s+--dsh-chat-content-width-resolved: var\(--dsh-chat-user-width, clamp\(680px, 64cqw, 880px\)\)/)
   })
@@ -320,7 +325,7 @@ describe('wallpaper compositing styles', () => {
 
   it('suppresses native session panel motion without dropping its animationend', () => {
     expect(ASUKA_REDUCED_MOTION_STYLES).toMatch(
-      /:is\(\[data-conversation-scroll\], \[data-chat-aside\]\):has\(\[data-session-panel-moving\]\) \{\s*transition: none !important;/,
+      /:is\(\[data-conversation-scroll\]\[data-session-panel-moving\], \[data-chat-aside\]:has\(\[data-session-panel-probe\]\[data-session-panel-moving\]\)\) \{\s*transition: none !important;/,
     )
     expect(ASUKA_REDUCED_MOTION_STYLES).toMatch(/\[data-session-panel-motion\] \{\s*animation-duration: 0s;/)
     expect(ASUKA_STYLES).not.toContain('[data-session-panel-moving]')

@@ -54,10 +54,15 @@ function baseColor(period: WallpaperVisualState['period']): [number, number, num
   return [23 / 255, 28 / 255, 36 / 255]
 }
 
+const SESSION_PROBE = '[data-session-panel-probe]'
+const CONVERSATION_CONTENT = '[data-conversation-content]'
+const SESSION_RESERVE = 'data-session-panel-reserve'
+const SESSION_MOVING = 'data-session-panel-moving'
+
 const LAYOUT_MUTATION_SELECTOR = [
   'div:has(> [data-rightbar-col])',
   '[data-sidebar-right-panel]',
-  '[data-session-panel-probe]',
+  SESSION_PROBE,
   '[data-dockkit-surface]',
   '[data-dockkit-split]',
   '[data-sidebar-collapsed]',
@@ -107,10 +112,16 @@ export function installLiquidGlass(root: Document = document): () => void {
   let previousGeometry = ''
   const moving = new Set<Element>()
   let reservedChat: HTMLElement | null = null
+  let reservedProbe: HTMLElement | null = null
   let activeComposer: SurfaceGeometry | undefined
   const pageClips = new Set<HTMLElement>()
 
-  function syncChatReserve(chat: HTMLElement | null, targetWidth = 0) {
+  function syncChatReserve(chat: HTMLElement | null, probe: HTMLElement | null = null, targetWidth = 0) {
+    if (probe !== reservedProbe) {
+      if (reservedProbe) resizeObserver.unobserve(reservedProbe)
+      if (probe) resizeObserver.observe(probe)
+      reservedProbe = probe
+    }
     if (chat !== reservedChat) {
       reservedChat?.removeAttribute('data-asuka-docked-chat')
       reservedChat?.style.removeProperty('--asuka-pushed-width')
@@ -305,17 +316,20 @@ export function installLiquidGlass(root: Document = document): () => void {
 
     const elements = surfaceElements()
     const aside = elements.find(element => element.matches("aside[data-session-panel='docked']"))
-    const chat = aside?.closest<HTMLElement>('[data-conversation-content]') ?? null
+    const chat = aside?.closest<HTMLElement>(CONVERSATION_CONTENT) ?? null
     // Remember whether the uncompressed column could dock. A probe resize
     // unmounts the aside immediately, well before the grid finishes sliding.
-    const collapsed = reservedChat?.closest('[data-rightbar-collapsed]:not([data-animating])')
-    // The last grid frame can precede React's ResizeObserver commit. If
-    // DSH's 1px probe already fits, keep the inset through that frame too.
-    const released = !reservedChat?.isConnected || (collapsed && !chat
+    const requested = chat ?? reservedChat
+    const probe = requested?.querySelector<HTMLElement>(SESSION_PROBE) ?? null
+    const collapsed = requested?.closest('[data-rightbar-collapsed]:not([data-animating])')
+    // The reserve attribute reports the preference; only the probe's actual
+    // 1px width reports room. The final grid frame can precede React's commit.
+    const released = !requested?.isConnected || !requested.hasAttribute(SESSION_RESERVE) || !probe
+      || (!chat && collapsed
       && !collapsed.getAnimations().some(animation =>
         'transitionProperty' in animation && animation.transitionProperty === 'grid-template-columns')
-      && !reservedChat.querySelector<HTMLElement>('[data-session-panel-reserve]')?.offsetWidth)
-    const pinned = chat ?? (released ? null : reservedChat)
+      && probe.getBoundingClientRect().width < 1)
+    const pinned = released ? null : requested
     const panel = pinned?.closest('div:has(> [data-rightbar-col])')
       ?.querySelector("[data-sidebar-right-panel='push']:not([hidden] *)")
     // On wide displays a closed gutter can still leave room beside the
@@ -323,7 +337,7 @@ export function installLiquidGlass(root: Document = document): () => void {
     const targetWidth = pinned && panel
       ? Math.max(0, root.documentElement.clientWidth - pinned.getBoundingClientRect().left - panel.getBoundingClientRect().width)
       : 0
-    syncChatReserve(pinned, targetWidth)
+    syncChatReserve(pinned, pinned ? probe : null, targetWidth)
 
     // The reserve can move both the sticky card and the Session aside.
     // Measure after applying it so the shader and DOM submit the same geometry.
@@ -511,7 +525,7 @@ export function installLiquidGlass(root: Document = document): () => void {
     if (webglActive && event.target instanceof view.Element && event.target.matches(PAGE_SCROLL)) schedule(WAKE_GEOMETRY)
   }
   const onMutation = (records: MutationRecord[]) => {
-    let layoutChanged = false
+    let layoutChanged = !!reservedProbe && !reservedProbe.isConnected
     let clearRadii = false
     let bodyChanged = false
     let reduceMotionChanged = false
@@ -542,6 +556,8 @@ export function installLiquidGlass(root: Document = document): () => void {
       if (!(record.target instanceof view.Element)) continue
       let relevant = structural.has(record.target as HTMLElement)
         || (record.attributeName === 'data-content-phase' && record.target.matches('[data-conversation-variant="main"]'))
+        || (record.attributeName === SESSION_RESERVE && record.target.matches(CONVERSATION_CONTENT))
+        || (record.attributeName === SESSION_MOVING && record.target.matches('[data-conversation-scroll]'))
       if (!relevant) {
         try { relevant = record.target.matches(LAYOUT_MUTATION_SELECTOR) } catch { relevant = false }
       }
@@ -585,9 +601,11 @@ export function installLiquidGlass(root: Document = document): () => void {
       'data-asuka-school-reduce-motion',
       'data-sidebar-right-open',
       'data-sidebar-right-opening',
+      'data-rightbar-collapsed',
       'data-session-panel',
+      SESSION_RESERVE,
       'data-session-panel-motion',
-      'data-session-panel-moving',
+      SESSION_MOVING,
       'data-sidebar-right-panel',
       'data-sidebar-animating',
       'data-animating',

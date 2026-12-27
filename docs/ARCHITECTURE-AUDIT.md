@@ -42,7 +42,7 @@ The former client-runtime barrel is replaced by Cordis `Context`,
 `dsh-client-store`, `dsh-client-ui-settings/client`, and
 `dsh-api-session-controller/client`. Slot contracts remain in `dsh-client-ui-slots`;
 Session standard props are supplied by `dsh-client-ui-session/client`.
-Version `3.5.0` targets DSH `0.4.0-alpha.1` and retains the Host settings and WebServer contracts,
+The unreleased `0.4.0-rc.1` adaptation retains the Host settings and WebServer contracts,
 eight Client package injections, four service injections, three additive slots,
 and session rename. See [compatibility verification](COMPATIBILITY.md) for
 the isolated Host and browser results.

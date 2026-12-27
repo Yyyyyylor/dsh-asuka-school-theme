@@ -1,7 +1,7 @@
 # Liquid Glass implementation
 
-Version `3.5.0` targets DSH `0.4.0-alpha.1`. This opt-in Web rendering enhancement uses the browser's CSS and
-WebGL rather than Apple's native Liquid Glass.
+This opt-in rendering enhancement uses CSS and WebGL in DSH Web and the
+shared renderer in DSH Desktop. It does not implement native window materials.
 
 ## Surface split
 

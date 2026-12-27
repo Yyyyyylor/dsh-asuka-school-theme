@@ -2,7 +2,7 @@
 
 [简体中文](README-zh-CN.md)
 
-An unofficial light and dark appearance plugin for DeepSeek Harness Web.
+An unofficial light and dark appearance plugin for DeepSeek Harness Web and Desktop.
 Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 > Not affiliated with DeepSeek, khara, Evangelion, or any original rights holder.
@@ -13,20 +13,22 @@ Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 ## Compatibility
 
-| Theme-Asuka | DSH Web | Cordis | Node.js for DSH CLI |
+| Theme-Asuka | DSH | Cordis | Node.js for DSH npm CLI |
 | --- | --- | --- | --- |
-| `3.5.0` | `0.4.0-alpha.1` | `4.2.2-alpha.3` | `^24.22.3` or `>=26.13.1` |
+| Local source build (unreleased) | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` or `>=26.13.1` |
+| `3.5.0` (published) | `0.4.0-alpha.1` Web | `4.2.2-alpha.3` | `^24.22.3` or `>=26.13.1` |
 | `3.4.1` (published) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
 | `3.4.0` (published) | `0.3.0-rc.2` | `4.2.0` | `^24.22.3` or `>=26.13.1` |
 | `3.3.1` | `0.2.2-rc.5` | `4.1.0` | `>=24.9.0` |
 | `3.3.0` | `0.2.1-rc.2` | `4.0.5` | No `engines.node` declared by the CLI |
 
-Target: Ubuntu / WSL2 Ubuntu with DSH Web and Chrome. See the
+Web targets Ubuntu / WSL2 Ubuntu with Chrome. Desktop uses DSH's bundled Electron
+runtime. See the
 [compatibility notes](docs/COMPATIBILITY.md) for tested platforms and coverage.
 
 ## Install
 
-### Recommended — npm (Web UI or CLI)
+### Published packages — npm (Web UI or CLI)
 
 - **Web UI:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme`.
 - **CLI:** Run on the DSH host:
@@ -41,18 +43,28 @@ for availability and pin the version in either method: `@3.5.0` for DSH
 `@3.4.0` for `0.3.0-rc.2`,
 `@3.3.1` for `0.2.2-rc.5`, or `@3.3.0` for `0.2.1-rc.2`.
 
-### Alternatives
+### Local build for DSH `0.4.0-rc.1`
 
-- **Prebuilt `.tgz`:** Paste the matching asset URL from [GitHub Releases](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases) into **Add plugin**, or pass it to `dsh plugin --profile web add`.
-- **Fixed GitHub source tag:** Use `github:Yyyyyylor/dsh-asuka-school-theme#<tag>` as the package specifier (requires Git on the DSH host).
-- **Local checkout:** In the repository root, run:
+Build from the `0.4.0-rc.1`-compatible checkout:
 
-  ```bash
-  pnpm install && pnpm build && npm pack
-  dsh plugin --profile web add ./dsh-asuka-school-theme-3.5.0.tgz
-  ```
+```bash
+pnpm install --frozen-lockfile
+pnpm build
+npm pack
+```
 
-  Use the exact filename printed by `npm pack`.
+The archive is named `dsh-asuka-school-theme-3.5.0.tgz` while the adaptation is
+unreleased. Keep it separate from the published `3.5.0` archive.
+
+- **Web:** Run `dsh plugin --profile web add /absolute/path/to/dsh-asuka-school-theme-3.5.0.tgz` on the DSH host.
+- **Desktop:** Open **Plugins → Add plugin** in DSH Desktop and use the local archive
+  path. Alternatively, launch Desktop once to initialize its profile, fully quit it, then use
+  the **Desktop-provided** `dsh plugin --profile desktop add /absolute/path/to/dsh-asuka-school-theme-3.5.0.tgz`
+  and reopen Desktop. The npm-installed `dsh` cannot manage the Desktop profile.
+
+For published versions, matching [GitHub Release archives](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
+or fixed source tags (`github:Yyyyyylor/dsh-asuka-school-theme#<tag>`, requires Git)
+are also accepted as package specifiers.
 
 ## Features and use
 
@@ -80,7 +92,7 @@ for availability and pin the version in either method: `@3.5.0` for DSH
 
 ## Privacy and assets
 
-The current source pins Schemastery `3.20.2-alpha.3` for Host validation. It serves three
+The current source pins Schemastery `3.21.0` for Host validation. It serves three
 bundled wallpapers through DSH and uses no credentials, telemetry, or postinstall
 scripts. See the [artwork license](assets/LICENSE.md), [asset notes](docs/ASSETS.md),
 and [Store review](STORE-REVIEW.md).

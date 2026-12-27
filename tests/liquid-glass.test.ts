@@ -88,6 +88,7 @@ function makeHarness() {
   const frames = new Map<number, FrameRequestCallback>()
   const mediaListeners: EventListener[] = []
   class Observer { constructor(readonly callback: (...args: never[]) => void) {} observe() {} disconnect() {} }
+  const observe = vi.fn()
   const unobserve = vi.fn()
   let resized: ResizeObserverCallback
   class Resize extends Observer {
@@ -95,13 +96,15 @@ function makeHarness() {
       super(callback)
       resized = callback
     }
+    observe = observe
     unobserve = unobserve
   }
   const resize = (target: FakeElement) => resized([{ target }] as unknown as ResizeObserverEntry[], {} as ResizeObserver)
   let notify: (records: MutationRecord[]) => void
+  const observeMutations = vi.fn()
   class Mutation {
     constructor(callback: (records: MutationRecord[]) => void) { notify = callback }
-    observe() {}
+    observe = observeMutations
     disconnect() {}
   }
   const mutate = (record: object) => notify([record as MutationRecord])
@@ -137,7 +140,7 @@ function makeHarness() {
     frames.clear()
     for (const callback of batch) callback(time)
   }
-  return { body, element, root, frames, documentListeners, viewListeners, mediaListeners, flush, mutate, resize, unobserve }
+  return { body, element, root, frames, documentListeners, viewListeners, mediaListeners, flush, mutate, resize, observe, unobserve, observeMutations }
 }
 
 function visualState(overrides: Partial<Parameters<typeof publishWallpaperVisualState>[0]> = {}) {
@@ -656,6 +659,73 @@ describe('demand-driven WebGL scheduler', () => {
     h.flush()
     expect(render.mock.lastCall![0].surfaces).toEqual([])
     expect(aside.hasAttribute('data-asuka-liquid-surface')).toBe(false)
+    dispose()
+  })
+
+  it('keeps the Session inset through grid motion and the 1px probe handoff', () => {
+    visualState()
+    const h = makeHarness()
+    const aside = new FakeElement('session')
+    const chat = pageRow('chat', 40, 400)
+    const probe = new FakeElement('probe')
+    const scroll = new FakeElement('scroll')
+    const frame = Object.assign(new FakeElement('frame'), {
+      getAnimations: vi.fn<() => { transitionProperty: string }[]>(),
+    })
+    let width = 1
+    probe.getBoundingClientRect = () => ({ width } as DOMRect)
+    chat.setAttribute('data-session-panel-reserve', '')
+    chat.matches = selector => selector === '[data-conversation-content]'
+    scroll.matches = selector => selector === '[data-conversation-scroll]'
+    chat.querySelector = selector => selector === '[data-session-panel-probe]' ? probe : null
+    chat.closest = selector => selector.startsWith('[data-rightbar-collapsed]')
+      && frame.hasAttribute('data-rightbar-collapsed') && !frame.hasAttribute('data-animating') ? frame : null
+    aside.closest = selector => selector === '[data-conversation-content]' ? chat : null
+    aside.setAttribute('data-session-panel', 'docked')
+    vi.spyOn(h.root, 'querySelectorAll').mockImplementation(() => (aside.isConnected ? [aside] : []) as unknown as NodeListOf<Element>)
+    const dispose = installLiquidGlass(h.root)
+    h.flush()
+    expect(h.observe).toHaveBeenCalledWith(probe)
+    expect(h.observeMutations).toHaveBeenCalledWith(h.body, expect.objectContaining({
+      attributeFilter: expect.arrayContaining(['data-session-panel-reserve', 'data-session-panel-moving', 'data-rightbar-collapsed']),
+    }))
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(true)
+
+    aside.isConnected = false
+    width = 0
+    h.resize(probe)
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(true)
+    frame.setAttribute('data-rightbar-collapsed', '')
+    frame.getAnimations.mockReturnValue([{ transitionProperty: 'grid-template-columns' }])
+    h.resize(probe)
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(true)
+
+    frame.getAnimations.mockReturnValue([])
+    width = 1
+    h.resize(probe)
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(true)
+    width = 0.98
+    h.resize(probe)
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(false)
+    expect(h.unobserve).toHaveBeenCalledWith(probe)
+
+    aside.isConnected = true
+    h.mutate({ type: 'attributes', target: chat, attributeName: 'data-session-panel-reserve' })
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(true)
+    chat.removeAttribute('data-session-panel-reserve')
+    h.mutate({ type: 'attributes', target: chat, attributeName: 'data-session-panel-reserve' })
+    h.flush()
+    expect(chat.hasAttribute('data-asuka-docked-chat')).toBe(false)
+
+    for (let i = 0; i < 5; i++) h.flush()
+    expect(h.frames.size).toBe(0)
+    h.mutate({ type: 'attributes', target: scroll, attributeName: 'data-session-panel-moving' })
+    expect(h.frames.size).toBe(1)
     dispose()
   })
 

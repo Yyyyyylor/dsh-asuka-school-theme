@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Target DSH `0.4.0-rc.1` Web and Desktop with Cordis `4.3.0` and Schemastery `3.21.0`, retaining the host-provided React `19.3.1`.
+
+### Fixed
+
+- Follow the conversation body's Session reserve request and the separate 1px dock probe, keeping the transcript and composer inset continuous while the right sidebar opens or closes.
+- Honor reduced motion on both the Session scrollport and its aside layer under the updated DSH DOM.
+- Keep the wallpaper below the native Linux and Windows caption, including when the window enters or leaves fullscreen.
+
 ## [3.5.0] - 2026-12-24
 
 ### Changed

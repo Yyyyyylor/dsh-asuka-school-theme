@@ -1,6 +1,6 @@
 # Compatibility
 
-Version `3.5.1` targets DSH `0.4.0-rc.1` Web and Desktop with Cordis
+Versions `3.5.2` and `3.5.1` target DSH `0.4.0-rc.1` Web and Desktop with Cordis
 `4.3.0` and Schemastery `3.21.0`; npm `3.5.0` targets DSH Web
 `0.4.0-alpha.1`. The npm CLI requires
 Node.js `^24.22.3 || >=26.13.1`, the shared frontend uses React `19.3.1`, and
@@ -8,9 +8,9 @@ the workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
 `3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
 
-## Unreleased client maintenance — DSH 0.4.0-rc.1
+## 3.5.2 client maintenance — DSH 0.4.0-rc.1
 
-The package version and compatibility target are unchanged. Shared structural
+The compatibility target is unchanged from `3.5.1`. Shared structural
 selectors live in [`host-selectors.ts`](../src/client/host-selectors.ts).
 When checking a new host, load the local package in an isolated Web profile.
 With Node 24 and a Playwright `page` pointing to that profile, import
@@ -42,7 +42,7 @@ timed out; the repeat and a separate Off → reload → On check passed. CSS
 fallback was checked with WebGL disabled. Composition events were simulated.
 Desktop, physical IME input and hardware GPU performance were not retested.
 
-### Package and rendering regression checks (2026-12-29, unreleased)
+### Package and rendering regression checks (2026-12-29, 3.5.2)
 
 The [isolated test suite](TESTING.md) uses the same DSH release, Node 24.22.3,
 Playwright Core 1.66.1 and Ubuntu Headless Chrome 158.0.8127.36. The 170 Vitest

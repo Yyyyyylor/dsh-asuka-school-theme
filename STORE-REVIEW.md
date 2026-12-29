@@ -1,5 +1,17 @@
 # DSH Store review / 商店审查说明
 
+## 3.5.2 release / 3.5.2 版本说明
+
+`3.5.2` retains the DSH `0.4.0-rc.1` compatibility target, runtime dependencies,
+settings and rename operations, and three same-origin wallpaper routes from
+`3.5.1`. The isolated browser fixtures and npm archive checks run only during
+development or release. They are excluded from the installed package.
+
+`3.5.2` 沿用 `3.5.1` 的兼容范围、运行依赖和 files/network 能力。主题关闭时
+释放玻璃、菜单与布局监听；设置和标题编辑仍通过原有 DSH 服务写入。样式拆分
+增加了类型声明及映射文件。发布时逐项校验包内文件；隔离浏览器测试及打包检查
+脚本不进入安装包，也不在用户安装时执行。
+
 ## Published 3.5.1 release / 3.5.1 版本说明
 
 `3.5.1` 的准入目标为 DSH `0.4.0-rc.1`。13 个 DSH peer

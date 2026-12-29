@@ -5,14 +5,14 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [3.5.2] - 2026-12-29
 
 ### Fixed
 
 - Match CSS glass to the WebGL and text palette when a manual wallpaper uses a different light/dark mode.
 - Release glass, composer menu, dock and rightbar hooks on Theme Off. Track frame-only resizes across the 768px breakpoint in both directions.
 - Coalesce fully superseded unsent settings edits, preserve atomic scene and reset operations, and show a status message after three seconds of pending saves.
-- Leave Enter, Escape and form submission to the IME during composition. Keep focus on the destination when a title edit is cancelled by blur.
+- Leave Enter, Escape and form submission to the IME during composition. Keep focus on the destination when a title edit is cancelled by blur. Preserve the draft and error message if saving fails immediately.
 - Release partially initialized WebGL shaders and programs when compilation, allocation or linking fails.
 
 ### Changed
@@ -349,6 +349,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kept the color preset synchronized with automatic wallpaper timing after restarting DSH.
 - Improved daytime code-block title readability and preserved sidebar visibility at full wallpaper opacity.
 
+[3.5.2]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.5.1...v3.5.2
 [3.5.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.5.0...v3.5.1
 [3.5.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.1...v3.5.0
 [3.4.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.0...v3.4.1

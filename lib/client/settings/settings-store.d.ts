@@ -5,6 +5,7 @@ export interface AsukaSettingsViewState {
     settings: AsukaThemeSettings;
     scene: 'off' | WallpaperPeriod;
     writeFailed: boolean;
+    savingSlowly: boolean;
 }
 export interface AsukaSettingsInjected {
     useAsukaSettings(): AsukaSettingsViewState;

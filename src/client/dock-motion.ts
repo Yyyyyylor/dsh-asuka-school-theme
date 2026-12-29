@@ -1,5 +1,6 @@
-const RIGHTBAR = '[data-rightbar-col], [data-sidebar-right-panel]'
-const SURFACE = '[data-sidebar-right-panel] [data-dockkit-surface]'
+import { DOCK_SURFACE as SURFACE, RIGHTBAR_COLUMN, RIGHTBAR_PANEL } from './host-selectors.js'
+
+const RIGHTBAR = `${RIGHTBAR_COLUMN}, ${RIGHTBAR_PANEL}`
 const HOST = '[data-dockkit-host]'
 const PANES = ":scope > [data-dockkit-host='dock']:not([hidden]) > [data-dockkit-pane]"
 

@@ -1,28 +1,19 @@
 import type { WallpaperPeriod } from '../shared/settings.js'
 
-// The outer workspace bar owns the sticky box, including its divider. A
-// contributed subpage replaces it with a back row immediately before its slot.
-export const PLUGINS_BAR = '[data-plugin-body] > [data-plugin-bar]'
-export const PLUGINS_SUBPAGE = '[data-plugin-body] > [class*="_tabPage"]'
-export const CONTRIBUTED_HEADING = `${PLUGINS_SUBPAGE} > [class*="_detailTop"]:has(+ [data-slot="plugins.tab"])`
-export const TASK_HEADING = '[data-testid="task-manager-page"] [class*="_pageHeading"]:has(> h1)'
-export const PAGE_HEADING = [PLUGINS_BAR, CONTRIBUTED_HEADING, TASK_HEADING].join(',')
-export const PAGE_SCROLL = '[data-plugin-body], [data-testid="task-manager-page"] [class*="_pageScroll"]'
-export const PLUGINS_WORKSPACE = '[data-plugin-body] > [class*="_myWorkspace"]'
-export const PLUGINS_DETAIL = `${PLUGINS_WORKSPACE} > [class*="_detailPane"]`
-export const PLUGINS_SEARCH_HEADER = `${PLUGINS_WORKSPACE} nav[data-mobile] > [class*="_searchHeader"]`
-export const PLUGINS_MOBILE_BAR = `${PLUGINS_DETAIL} > [class*="_mobileBar"]`
-export const ACTIVE_COMPOSER = "[data-conversation-variant='main'][data-content-phase='active'] [data-composer-seat] [data-composer-card]"
+import {
+  ACTIVE_COMPOSER, DOCK_EMPTY, DOCK_PANE, HEADER, HERO_COMPOSER,
+  PAGE_HEADING, PAGE_SCROLL, SESSION_DOCK, SIDEBAR,
+} from './host-selectors.js'
 
 export const WEBGL_SURFACE_SELECTOR = [
   PAGE_HEADING,
   PAGE_SCROLL,
-  "[data-slot='sidebar'] > *",
-  "aside[data-session-panel='docked']",
-  'header:has(> [data-conversation-header-leading])',
-  "[data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane]",
-  '[data-sidebar-right-panel] [data-dockkit-empty]',
-  "[data-phase='hero'] [data-composer-card]",
+  SIDEBAR,
+  SESSION_DOCK,
+  HEADER,
+  DOCK_PANE,
+  DOCK_EMPTY,
+  HERO_COMPOSER,
   ACTIVE_COMPOSER,
 ].join(',')
 
@@ -63,11 +54,11 @@ export interface SurfaceGeometry {
 export function classifyLiquidSurface(element: Element): LiquidSurfaceKind | undefined {
   if (element.matches(PAGE_HEADING)) return 'page-heading'
   if (element.matches(PAGE_SCROLL)) return 'page-body'
-  if (element.matches("[data-slot='sidebar'] > *")) return 'sidebar'
-  if (element.matches("aside[data-session-panel='docked']")) return 'session-panel'
-  if (element.matches('header:has(> [data-conversation-header-leading])')) return 'header'
-  if (element.matches("[data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane], [data-sidebar-right-panel] [data-dockkit-empty]")) return 'rightbar'
-  if (element.matches("[data-phase='hero'] [data-composer-card]")) return 'hero-composer'
+  if (element.matches(SIDEBAR)) return 'sidebar'
+  if (element.matches(SESSION_DOCK)) return 'session-panel'
+  if (element.matches(HEADER)) return 'header'
+  if (element.matches(`${DOCK_PANE}, ${DOCK_EMPTY}`)) return 'rightbar'
+  if (element.matches(HERO_COMPOSER)) return 'hero-composer'
   if (element.matches(ACTIVE_COMPOSER)) return 'active-composer'
 }
 
@@ -120,18 +111,23 @@ export function sceneTint(period: WallpaperPeriod, opacity: number): [number, nu
   return [0.045, 0.09, 0.15, Math.min(0.68, 0.34 + extra)]
 }
 
-export function surfaceOptics(kind: LiquidSurfaceKind, period: WallpaperPeriod, opacity: number, decorativeDetails: boolean) {
+export function surfaceOptics(kind: LiquidSurfaceKind, period: WallpaperPeriod, opacity: number, decorativeDetails: boolean, imagePeriod = period) {
   const tint = sceneTint(period, opacity)
   const wallpaper = Math.max(0, Math.min(1, opacity))
   const spec = decorativeDetails ? 1 : 0.45
   const film = decorativeDetails ? 1 : 0.35
+  // Increase the tint floor with image strength only for mixed light/dark
+  // pairs. At zero opacity the same palette must produce identical glass.
+  if ((period === 'night') !== (imagePeriod === 'night')) {
+    tint[3] += (0.76 - tint[3]) * wallpaper
+  }
   if (kind === 'session-panel') {
     // Tight lettering sits near the bevel. Soften the rim and mix more scene
     // tint into the existing draw for contrast without a DOM backing layer.
-    tint[3] += 0.24 * wallpaper
+    tint[3] = Math.min(0.86, tint[3] + 0.24 * wallpaper)
     return { tint, spec: spec * 0.32, film: film * 0.45 }
   }
-  if (kind === 'page-body' || kind === 'page-heading') tint[3] += 0.25 * wallpaper
+  if (kind === 'page-body' || kind === 'page-heading') tint[3] = Math.min(0.86, tint[3] + 0.25 * wallpaper)
   return { tint, spec, film }
 }
 

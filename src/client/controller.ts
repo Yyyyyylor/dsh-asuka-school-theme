@@ -35,6 +35,7 @@ export interface AsukaThemeController {
 interface AsukaThemeControllerOptions {
   settings: ConfigForm<AsukaThemeSettings>
   syncView: (next: AsukaSettingsViewState) => void
+  installThemeEffects?: () => () => void
 }
 
 /** Single source of truth for the Quick Row, Settings page, presentation, and wallpaper layer. */
@@ -54,6 +55,10 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
   const previews: Partial<Record<RangeField, number>> = {}
   let generation = 0
   let draining = false
+  let inFlight: number | undefined
+  let slowTimer: ReturnType<typeof setTimeout> | undefined
+  let savingSlowly = false
+  let stopThemeEffects: (() => void) | undefined
   let sceneTimer: ReturnType<typeof setTimeout> | undefined
   let applied: { settings: AsukaThemeSettings, period: WallpaperPeriod, presentationMode: AsukaMode } | undefined
   let disposed = false
@@ -89,6 +94,7 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       settings: current,
       scene: current.mode === 'off' ? 'off' : period,
       writeFailed: failedFields.size > 0,
+      savingSlowly: writable && savingSlowly,
     })
     if (snapshot.status !== 'ready' && snapshot.value === undefined) {
       cancelSceneTimer()
@@ -97,6 +103,10 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
 
     const presentationMode = resolveAsukaPresentationMode(current.mode, current.wallpaperPeriod, period)
     const previous = applied
+    if (presentationMode === 'off') {
+      stopThemeEffects?.()
+      stopThemeEffects = undefined
+    }
     if (previous === undefined
       || previous.presentationMode !== presentationMode
       || previous.period !== period
@@ -120,6 +130,7 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       updateWallpaperAppearance(appearance.wallpaperOpacity, appearance.wallpaperBlurPx, period)
     }
     applied = { settings: appearance, period, presentationMode }
+    if (presentationMode !== 'off') stopThemeEffects ??= options.installThemeEffects?.()
 
     if (current.mode === 'off' || current.wallpaperPeriod !== 'auto') cancelSceneTimer()
     else if (sceneTimer === undefined || previous?.period !== period) {
@@ -144,7 +155,11 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       // transport rejection does not reload the mirror. Submit one at a
       // time so every successful acknowledgement reaches getSnapshot()
       // before a later failure can roll back its own optimistic patch.
-      for (const [id, { keys, send }] of pending) {
+      // Read the head afresh after every await: pending can be compacted
+      // repeatedly while the Host is slow.
+      while (pending.size > 0) {
+        const [id, { keys, send }] = pending.entries().next().value!
+        inFlight = id
         let accepted: boolean
         try {
           accepted = canWrite() && await send()
@@ -152,7 +167,13 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
           accepted = false
         }
         if (disposed) return
+        inFlight = undefined
         pending.delete(id)
+        if (!pending.size) {
+          clearTimeout(slowTimer)
+          slowTimer = undefined
+          savingSlowly = false
+        }
         if (!accepted) {
           for (const field of keys) {
             if (lastWriteByField.get(field) === id) failedFields.add(field)
@@ -172,7 +193,18 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       return
     }
     const id = ++generation
+    // Only supersede unsent writes in full. A single-field edit can never
+    // split a scene or a reset. Keep the latest intent in submission order.
+    for (const [older, queued] of pending) {
+      if (older !== inFlight && queued.keys.every(field => keys.includes(field))) pending.delete(older)
+    }
     pending.set(id, { keys, patch, send })
+    if (slowTimer === undefined) {
+      slowTimer = setTimeout(() => {
+        savingSlowly = true
+        syncFromSettings()
+      }, 3000)
+    }
     for (const field of keys) {
       lastWriteByField.set(field, id)
       failedFields.delete(field)
@@ -231,6 +263,9 @@ export function createAsukaThemeController(options: AsukaThemeControllerOptions)
       disposed = true
       unsubscribe()
       cancelSceneTimer()
+      clearTimeout(slowTimer)
+      stopThemeEffects?.()
+      stopThemeEffects = undefined
       pending.clear()
       delete previews.wallpaperOpacity
       delete previews.wallpaperBlurPx

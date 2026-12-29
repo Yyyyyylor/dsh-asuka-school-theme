@@ -1,12 +1,14 @@
 import { ASUKA_LIQUID_REDUCED_MOTION_STYLES, ASUKA_LIQUID_STYLES } from './liquid-glass-styles.js'
-import { CONTRIBUTED_HEADING, PLUGINS_BAR, PLUGINS_MOBILE_BAR, PLUGINS_SEARCH_HEADER, PLUGINS_WORKSPACE, TASK_HEADING } from './liquid-glass-surfaces.js'
+import {
+  CONTRIBUTED_HEADING, DOCK_EMPTY, DOCK_PANE, DOCK_SURFACE, HEADER, HERO_COMPOSER,
+  PLUGINS_BAR, PLUGINS_MOBILE_BAR, PLUGINS_SEARCH_HEADER, PLUGINS_WORKSPACE,
+  RIGHTBAR_FRAME, RIGHTBAR_MODE, RIGHTBAR_PANEL, SETTINGS, SETTINGS_CARD, SETTINGS_LAYER, SIDEBAR, TASK_HEADING,
+} from './host-selectors.js'
 import { ASUKA_OVERLAY_STYLES } from './overlay-glass-styles.js'
 
 const STYLE_ID = 'dsh-asuka-school-theme-styles'
 const REDUCED_MOTION_STYLE_ID = 'dsh-asuka-school-theme-reduced-motion-styles'
-const SETTINGS_CARD = "[role='dialog'][data-shortcut-modal='settings']"
-const SETTINGS_LAYER = `div[role='presentation']:has(> [aria-hidden='true'] + ${SETTINGS_CARD})`
-const SETTINGS = `${SETTINGS_LAYER} > ${SETTINGS_CARD}`
+const FLOATING_SURFACES = [SIDEBAR, HEADER, DOCK_PANE, DOCK_EMPTY].join(',\n  ')
 const WEBGL_SESSION_PANEL = "aside[data-session-panel='docked'][data-asuka-liquid-surface='webgl']"
 const USER_BUBBLE = "[data-chat-flow-kind]:is([data-chat-flow-kind='user'], [data-chat-flow-kind='steering'], [data-chat-flow-kind='question-reply']) [class*='_bubble']:not([class*='_bubbleWidth'], [role='tooltip'])"
 
@@ -131,7 +133,8 @@ body[data-asuka-school-theme] {
   --asuka-settings-glass-fallback: rgb(231 238 242 / 0.96);
   --asuka-settings-glass-brightness: 1.06;
 }
-body[data-asuka-school-theme][data-asuka-school-scene='morning'] {
+/* Match presentationPalette: only light mode distinguishes morning from noon. */
+body[data-asuka-school-theme='light'][data-asuka-school-scene='morning'] {
   --asuka-crystal-tint: 255 244 233;
   --asuka-glass-surface-soft: rgb(255 244 234 / 0.24);
   --asuka-glass-surface-medium: rgb(252 234 219 / 0.4);
@@ -149,7 +152,7 @@ body[data-asuka-school-theme][data-asuka-school-scene='morning'] {
   --asuka-settings-glass-flare-b: rgb(224 99 105 / 0.14);
   --asuka-settings-glass-fallback: rgb(248 232 218 / 0.96);
 }
-body[data-asuka-school-theme][data-asuka-school-scene='night'] {
+body[data-asuka-school-theme='dark'] {
   --asuka-crystal-tint: 20 39 61;
   --asuka-crystal-brightness: 0.92;
   --asuka-overlay-control: rgb(200 225 247 / 0.08);
@@ -176,6 +179,17 @@ body[data-asuka-school-theme][data-asuka-school-scene='night'] {
   --asuka-settings-glass-shadow: rgb(0 5 16 / 0.64);
   --asuka-settings-glass-fallback: rgb(24 39 56 / 0.97);
   --asuka-settings-glass-brightness: 1;
+}
+/* Opposite-brightness wallpapers can overwhelm the normal translucent fill
+   at full opacity. Keep the text-bearing surfaces on the palette side. */
+body[data-asuka-school-theme='light'][data-asuka-school-scene='night'],
+body[data-asuka-school-theme='dark']:is([data-asuka-school-scene='morning'], [data-asuka-school-scene='noon']) {
+  --asuka-settings-glass-surface: color-mix(in srgb, var(--asuka-settings-glass-fallback) 92%, transparent);
+  --asuka-sidebar-glass-surface: rgb(var(--asuka-crystal-tint) / 0.78);
+  --asuka-composer-glass-surface: rgb(var(--asuka-crystal-tint) / 0.8);
+  --asuka-reading-surface: rgb(var(--asuka-crystal-tint) / 0.78);
+  --asuka-reading-surface-soft: rgb(var(--asuka-crystal-tint) / 0.74);
+  --asuka-prompt-surface: rgb(var(--asuka-crystal-tint) / 0.8);
 }
 /* Settings use immediate, local text colors so a scene change never leaves
    dark-mode labels on the new light glass. Native option popups need an opaque pair. */
@@ -743,14 +757,14 @@ body[data-asuka-school-theme] {
    flush the changed tracks before that commit, so the header snaps while the
    dock slides. Arm the native transition before either track update happens.
    Keep the host's duration/easing and instant fullscreen/drag exceptions. */
-body[data-asuka-school-theme] div:has(> [data-rightbar-col]) {
+body[data-asuka-school-theme] ${RIGHTBAR_FRAME} {
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
-body[data-asuka-school-theme] div:has(> [data-rightbar-col]):is([data-dragging], [data-rightbar-fullscreen], [data-rightbar-instant]) {
+body[data-asuka-school-theme] ${RIGHTBAR_FRAME}:is([data-dragging], [data-rightbar-fullscreen], [data-rightbar-instant]) {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  body[data-asuka-school-theme] div:has(> [data-rightbar-col]) { transition: none !important; }
+  body[data-asuka-school-theme] ${RIGHTBAR_FRAME} { transition: none !important; }
 }
 body[data-asuka-school-theme] div:has(> [data-slot='sidebar']) {
   background: transparent;
@@ -795,7 +809,7 @@ body[data-asuka-school-theme] [data-slot='conversation.session.header'] > div:ha
 /* The panel's inline width, right anchoring and dock slide/fullscreen lifecycle
    remain native. Padding reduces the dock's measured content area, not its track.
    Do not filter/clip the panel: it also owns floating panes and fixed tooltips. */
-body[data-asuka-school-theme] [data-sidebar-right-panel] {
+body[data-asuka-school-theme] ${RIGHTBAR_PANEL} {
   box-sizing: border-box;
   padding: var(--asuka-floating-gap);
   transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
@@ -834,10 +848,10 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-split] > 
    Give its single-pane state the same three tracks as the split state so the
    browser can interpolate them. The zero-width spare track has no occupant;
    split ratios, tab identity, focus and removal still belong to DockKit. */
-body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] > div[data-dockkit-split]:has(> :is([data-dockkit-host='dock'], [data-dockkit-empty])) {
+body[data-asuka-school-theme] ${DOCK_SURFACE} > div[data-dockkit-split]:has(> :is([data-dockkit-host='dock'], [data-dockkit-empty])) {
   transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
-body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] > div:not([data-dockkit-split]):has(> :is([data-dockkit-host='dock'], [data-dockkit-empty])) {
+body[data-asuka-school-theme] ${DOCK_SURFACE} > div:not([data-dockkit-split]):has(> :is([data-dockkit-host='dock'], [data-dockkit-empty])) {
   grid-template-columns: minmax(0, 1fr) 0px minmax(0, 0fr) !important;
 }
 /* Closing motion is owned by dock-motion.ts: animate the observed surface,
@@ -845,21 +859,21 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
 /* Pointer tracking marks the native divider/tab while captured. Resizing must
    follow the pointer immediately, including the frame's outer width handle. */
 body[data-asuka-school-theme] [data-dragging] [data-sidebar-right-panel],
-body[data-asuka-school-theme] [data-dragging] [data-sidebar-right-panel] [data-dockkit-surface] > div,
-body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] > div:has([data-dockkit-pointer]) {
+body[data-asuka-school-theme] [data-dragging] ${DOCK_SURFACE} > div,
+body[data-asuka-school-theme] ${DOCK_SURFACE} > div:has([data-dockkit-pointer]) {
   transition: none !important;
 }
 /* Interpolate the same three tracks and right-anchored panel in both modes.
    Fullscreen also folds the native clipped sidebar/center columns to zero,
    so their glass does not show through the fullscreen pane's left rim. */
 @media (min-width: 768px) {
-  body[data-asuka-school-theme] div:has(> [data-rightbar-col]):has([data-sidebar-right-open], [data-sidebar-right-panel='fullscreen']:not([hidden], [hidden] *)):not([data-dragging]) {
+  body[data-asuka-school-theme] ${RIGHTBAR_FRAME}:has([data-sidebar-right-open], [data-sidebar-right-panel='fullscreen']:not([hidden], [hidden] *)):not([data-dragging]) {
     transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
   }
-  body[data-asuka-school-theme] div:has(> [data-rightbar-col]):has([data-sidebar-right-panel='fullscreen'][data-sidebar-right-open]:not([hidden], [hidden] *)) {
+  body[data-asuka-school-theme] ${RIGHTBAR_FRAME}:has([data-sidebar-right-panel='fullscreen'][data-sidebar-right-open]:not([hidden], [hidden] *)) {
     grid-template-columns: 0px minmax(0, 1fr) minmax(0, 100%) !important;
   }
-  body[data-asuka-school-theme] div:has(> [data-rightbar-col]):has([data-sidebar-right-open]) [data-slot='main.conversation'] > * {
+  body[data-asuka-school-theme] ${RIGHTBAR_FRAME}:has([data-sidebar-right-open]) [data-slot='main.conversation'] > * {
     min-width: 400px;
   }
 }
@@ -897,8 +911,8 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
   }
   /* The host derives an exit glyph for every narrow viewport. Show an owned
      fullscreen glyph in our push mode without replacing React's SVG nodes. */
-  body[data-asuka-school-theme] [data-sidebar-right-mode][data-asuka-rightbar-mode='push'] > svg { display: none; }
-  body[data-asuka-school-theme] [data-sidebar-right-mode][data-asuka-rightbar-mode='push']::before {
+  body[data-asuka-school-theme] ${RIGHTBAR_MODE}[data-asuka-rightbar-mode='push'] > svg { display: none; }
+  body[data-asuka-school-theme] ${RIGHTBAR_MODE}[data-asuka-rightbar-mode='push']::before {
     content: '';
     width: 15px;
     height: 15px;
@@ -929,15 +943,12 @@ body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] 
 }
 @media (prefers-reduced-motion: reduce) {
   body[data-asuka-school-theme] [data-sidebar-right-panel],
-  body[data-asuka-school-theme] [data-sidebar-right-panel] [data-dockkit-surface] > div {
+  body[data-asuka-school-theme] ${DOCK_SURFACE} > div {
     transition: none !important;
   }
 }
 body[data-asuka-school-theme] :is(
-  [data-slot='sidebar'] > *,
-  header:has(> [data-conversation-header-leading]),
-  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
-  [data-sidebar-right-panel] [data-dockkit-empty]
+  ${FLOATING_SURFACES}
 ) {
   position: relative;
   isolation: isolate;
@@ -956,10 +967,7 @@ body[data-asuka-school-theme] :is(
 /* Only the painted sibling layer gets a filter. Content keeps viewport-fixed
    popups and its native scroll containers; the glass itself clips to the radius. */
 body[data-asuka-school-theme] :is(
-  [data-slot='sidebar'] > *,
-  header:has(> [data-conversation-header-leading]),
-  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
-  [data-sidebar-right-panel] [data-dockkit-empty]
+  ${FLOATING_SURFACES}
 )::before {
   content: '';
   position: absolute;
@@ -975,10 +983,7 @@ body[data-asuka-school-theme] :is(
 /* WebGL owns painted structural fills, rims and soft shadows. Scope suppression
    to painted surfaces so an unclipped or newly mounted pane retains CSS frost. */
 body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] :is(
-  [data-slot='sidebar'] > *,
-  header:has(> [data-conversation-header-leading]),
-  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
-  [data-sidebar-right-panel] [data-dockkit-empty],
+  ${FLOATING_SURFACES},
   [data-composer-card]
 )[data-asuka-liquid-surface='webgl'] {
   border-color: transparent;
@@ -989,11 +994,8 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-composer-c
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 18%, transparent);
 }
 body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] :is(
-  [data-slot='sidebar'] > *,
-  header:has(> [data-conversation-header-leading]),
-  [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
-  [data-sidebar-right-panel] [data-dockkit-empty],
-  [data-phase='hero'] [data-composer-card]
+  ${FLOATING_SURFACES},
+  ${HERO_COMPOSER}
 )[data-asuka-liquid-surface='webgl']::before {
   background: transparent;
   background-image: none;
@@ -1013,10 +1015,7 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-phase='act
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   body[data-asuka-school-theme] :is(
-    [data-slot='sidebar'] > *,
-    header:has(> [data-conversation-header-leading]),
-    [data-sidebar-right-panel] [data-dockkit-host='dock'] > [data-dockkit-pane],
-    [data-sidebar-right-panel] [data-dockkit-empty]
+    ${FLOATING_SURFACES}
   )::before { background-color: var(--asuka-settings-glass-fallback); }
 }
 @media (max-width: 640px) {
@@ -1463,14 +1462,14 @@ body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] [data-menu
 }
 /* The plugin preference also stops native frame/rail/dock layout motion. */
 body[data-asuka-school-theme][data-asuka-school-reduce-motion='true'] :is(
-  div:has(> [data-rightbar-col]),
+  ${RIGHTBAR_FRAME},
   [data-animating]:has(> [data-rightbar-col]) > [data-side],
   [data-slot='sidebar'] [data-sidebar-animating],
   [data-slot='sidebar'] [class*='_fading'] > *,
   [data-slot='sidebar'] [class*='_wide'],
   [data-slot='sidebar'] [class*='_railIn'] *,
   [data-sidebar-right-panel],
-  [data-sidebar-right-panel] [data-dockkit-surface] > div,
+  ${DOCK_SURFACE} > div,
   [data-sidebar-right-panel] [data-dockkit-host='dock'],
   [data-sidebar-right-panel] [data-dockkit-empty],
   [data-sidebar-right-panel] [data-dockkit-divider]

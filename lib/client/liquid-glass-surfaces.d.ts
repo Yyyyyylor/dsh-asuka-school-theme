@@ -1,15 +1,4 @@
 import type { WallpaperPeriod } from '../shared/settings.js';
-export declare const PLUGINS_BAR = "[data-plugin-body] > [data-plugin-bar]";
-export declare const PLUGINS_SUBPAGE = "[data-plugin-body] > [class*=\"_tabPage\"]";
-export declare const CONTRIBUTED_HEADING = "[data-plugin-body] > [class*=\"_tabPage\"] > [class*=\"_detailTop\"]:has(+ [data-slot=\"plugins.tab\"])";
-export declare const TASK_HEADING = "[data-testid=\"task-manager-page\"] [class*=\"_pageHeading\"]:has(> h1)";
-export declare const PAGE_HEADING: string;
-export declare const PAGE_SCROLL = "[data-plugin-body], [data-testid=\"task-manager-page\"] [class*=\"_pageScroll\"]";
-export declare const PLUGINS_WORKSPACE = "[data-plugin-body] > [class*=\"_myWorkspace\"]";
-export declare const PLUGINS_DETAIL = "[data-plugin-body] > [class*=\"_myWorkspace\"] > [class*=\"_detailPane\"]";
-export declare const PLUGINS_SEARCH_HEADER = "[data-plugin-body] > [class*=\"_myWorkspace\"] nav[data-mobile] > [class*=\"_searchHeader\"]";
-export declare const PLUGINS_MOBILE_BAR = "[data-plugin-body] > [class*=\"_myWorkspace\"] > [class*=\"_detailPane\"] > [class*=\"_mobileBar\"]";
-export declare const ACTIVE_COMPOSER = "[data-conversation-variant='main'][data-content-phase='active'] [data-composer-seat] [data-composer-card]";
 export declare const WEBGL_SURFACE_SELECTOR: string;
 export declare const CSS_GLASS_SURFACE_SELECTOR: string;
 export type LiquidSurfaceKind = 'sidebar' | 'session-panel' | 'header' | 'rightbar' | 'hero-composer' | 'active-composer' | 'page-heading' | 'page-body';
@@ -62,7 +51,7 @@ export declare function coverTransform(imageWidth: number, imageHeight: number, 
 };
 export declare function presentationPalette(themeAttr: string | null, sceneAttr: string | null): WallpaperPeriod;
 export declare function sceneTint(period: WallpaperPeriod, opacity: number): [number, number, number, number];
-export declare function surfaceOptics(kind: LiquidSurfaceKind, period: WallpaperPeriod, opacity: number, decorativeDetails: boolean): {
+export declare function surfaceOptics(kind: LiquidSurfaceKind, period: WallpaperPeriod, opacity: number, decorativeDetails: boolean, imagePeriod?: WallpaperPeriod): {
     tint: [number, number, number, number];
     spec: number;
     film: number;

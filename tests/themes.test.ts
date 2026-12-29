@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asukaThemeForMode } from '../src/client/presentation.js'
+import { presentationPalette } from '../src/client/liquid-glass-surfaces.js'
+import { ASUKA_STYLES } from '../src/client/styles.js'
 import { asukaDarkTheme } from '../src/client/themes/dark.js'
 import { asukaLightTheme, asukaMorningTheme, asukaNoonTheme } from '../src/client/themes/light.js'
 
@@ -27,6 +29,28 @@ function contrastRatio(foreground: string, background: string): number {
 }
 
 describe('Asuka theme definitions', () => {
+  it.each([
+    ['after-class', 'morning', 'morning'], ['after-class', 'noon', 'noon'], ['after-class', 'night', 'noon'],
+    ['tokyo3-night', 'morning', 'night'], ['tokyo3-night', 'noon', 'night'], ['tokyo3-night', 'night', 'night'],
+  ] as const)('keeps the %s palette readable with %s wallpaper', (mode, period, expected) => {
+    const theme = asukaThemeForMode(mode, period)!
+    expect(presentationPalette(theme.colorScheme, period)).toBe(expected)
+    const selector = {
+      morning: "body[data-asuka-school-theme='light'][data-asuka-school-scene='morning']",
+      noon: 'body[data-asuka-school-theme]',
+      night: "body[data-asuka-school-theme='dark']",
+    }[expected]
+    const block = ASUKA_STYLES.split(`${selector} {`)[1].split('}')[0]
+    const match = block.match(/--asuka-settings-glass-fallback: rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)/)!
+    const alpha = Number(match[4])
+    const label = theme.colorScheme === 'dark' ? theme.tokens['--dsw-alias-label-primary']
+      : ASUKA_STYLES.match(/body\[data-asuka-school-theme='light'\][^{]*data-shortcut-modal='settings'[^{]*\{[^}]*--dsw-alias-label-primary: (#[\dA-F]+);/)![1]
+    for (const backdrop of [0, 255]) {
+      const rgb = match.slice(1, 4).map(v => Math.round(Number(v) * alpha + backdrop * (1 - alpha)))
+      expect(contrastRatio(label, `rgb(${rgb.join(',')})`)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('registers three scene palettes with semantic coverage', () => {
     expect(asukaLightTheme).toBe(asukaNoonTheme)
     expect(asukaMorningTheme).toMatchObject({ id: 'asuka-school-morning', colorScheme: 'light' })

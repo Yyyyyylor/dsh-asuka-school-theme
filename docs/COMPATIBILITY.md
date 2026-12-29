@@ -8,6 +8,40 @@ the workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
 `3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
 
+## Unreleased client maintenance — DSH 0.4.0-rc.1
+
+The package version and compatibility target are unchanged. Shared structural
+selectors live in [`host-selectors.ts`](../src/client/host-selectors.ts).
+When checking a new host, load the local package in an isolated Web profile.
+With Node 24 and a Playwright `page` pointing to that profile, import
+[`checkHostDom`](../scripts/check-host-dom.mjs) into the browser test driver.
+Call `await checkHostDom(page, view)` after each view has settled:
+
+| `view` | Preconditions |
+| --- | --- |
+| `hero` | Wide new session, sidebar expanded, workspace selected and composer enabled |
+| `settings` | Settings dialog open |
+| `conversation` | Active session with an enabled composer and visible header |
+| `rightbar` | Right panel open with its mode button and DockKit surface |
+| `plugins` | Plugins overview with the sticky bar visible |
+
+This helper checks real DOM matches and layout boxes without changing the
+page. It does not exercise clicks, browser focus, colors or rendering. Test
+these separately, including both crossed light/dark wallpaper combinations,
+Theme Off and reactivation, and resizing wide → narrow → wide → narrow.
+
+**Local verification (2026-12-29):** 150 Vitest cases passed, including
+component tests for delayed saves, IME and blur during immediate rejection.
+An isolated Web Host loaded the local tarball; all three asset routes passed
+GET/HEAD, type, cache, `nosniff` and method checks. Ubuntu Headless Chrome 158
+with a local model fixture exercised the five views, all six light/dark and
+wallpaper pairs at 100%, both reduced-motion preferences, repeated Off/On,
+the add menu, 735px/1100px resizing, fullscreen, and title editing. An offline
+rename retained the draft and displayed an error. One initial WebGL wait
+timed out; the repeat and a separate Off → reload → On check passed. CSS
+fallback was checked with WebGL disabled. Composition events were simulated.
+Desktop, physical IME input and hardware GPU performance were not retested.
+
 ## DSH 0.4.0-rc.1 adaptation (2026-12-27, included in 3.5.1)
 
 The rc.1 npm packages and upstream tag `dsh-v0.4.0-rc.1`

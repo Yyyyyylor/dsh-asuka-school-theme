@@ -2,17 +2,22 @@ import { MAX_RIPPLES_PER_SURFACE } from './liquid-glass-shaders.js'
 import { createLiquidGlassWebGL, type GlassPointerState, type GlassRippleState, type LiquidGlassWebGL } from './liquid-glass-webgl.js'
 import {
   ACTIVE_COMPOSER,
-  classifyLiquidSurface,
-  intersectRects,
-  liquidBevel,
   PAGE_HEADING,
   PAGE_SCROLL,
-  pageGlassRects,
+  PLUGINS_CONTENT,
   PLUGINS_DETAIL,
   PLUGINS_MOBILE_BAR,
   PLUGINS_SEARCH_HEADER,
   PLUGINS_SUBPAGE,
   PLUGINS_WORKSPACE,
+  RIGHTBAR_FRAME,
+  RIGHTBAR_PANEL,
+} from './host-selectors.js'
+import {
+  classifyLiquidSurface,
+  intersectRects,
+  liquidBevel,
+  pageGlassRects,
   presentationPalette,
   type RectLike,
   type SurfaceGeometry,
@@ -60,8 +65,8 @@ const SESSION_RESERVE = 'data-session-panel-reserve'
 const SESSION_MOVING = 'data-session-panel-moving'
 
 const LAYOUT_MUTATION_SELECTOR = [
-  'div:has(> [data-rightbar-col])',
-  '[data-sidebar-right-panel]',
+  RIGHTBAR_FRAME,
+  RIGHTBAR_PANEL,
   SESSION_PROBE,
   '[data-dockkit-surface]',
   '[data-dockkit-split]',
@@ -155,7 +160,7 @@ export function installLiquidGlass(root: Document = document): () => void {
         // content and, on mobile, the list below their own pinned controls.
         const mobileBar = row.querySelector(`${PLUGINS_MOBILE_BAR}:not([hidden] *)`)
         const search = row.querySelector(`${PLUGINS_SEARCH_HEADER}:not([hidden] *)`)
-        measure(row.querySelector(`${PLUGINS_DETAIL} > [class*="_content"]`), Math.max(top, mobileBar?.getBoundingClientRect().bottom ?? top))
+        measure(row.querySelector(PLUGINS_CONTENT), Math.max(top, mobileBar?.getBoundingClientRect().bottom ?? top))
         if (search) measure(row.querySelector('[data-plugin-scroll-list]'), Math.max(top, search.getBoundingClientRect().bottom))
       } else {
         measure(row, top)
@@ -275,7 +280,7 @@ export function installLiquidGlass(root: Document = document): () => void {
         const cell = element.closest<HTMLElement>('[data-dockkit-split] > :is([data-dockkit-host="dock"], [data-dockkit-empty])')
         const column = cell?.style.gridColumnStart
         innerEdge = column === '1' ? 1 : column === '3' ? -1 : 0
-        const panel = element.closest<HTMLElement>('[data-sidebar-right-panel]')
+        const panel = element.closest<HTMLElement>(RIGHTBAR_PANEL)
         if (panel) {
           let panelRect = panelRects.get(panel)
           if (!panelRect) {
@@ -330,7 +335,7 @@ export function installLiquidGlass(root: Document = document): () => void {
         'transitionProperty' in animation && animation.transitionProperty === 'grid-template-columns')
       && probe.getBoundingClientRect().width < 1)
     const pinned = released ? null : requested
-    const panel = pinned?.closest('div:has(> [data-rightbar-col])')
+    const panel = pinned?.closest(RIGHTBAR_FRAME)
       ?.querySelector("[data-sidebar-right-panel='push']:not([hidden] *)")
     // On wide displays a closed gutter can still leave room beside the
     // composer. Finish releasing that reserve at the actual pushed width.

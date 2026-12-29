@@ -391,7 +391,7 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
       gl.uniform1f(glassProgram.uniforms.uInnerEdge, surface.innerEdge)
       gl.uniform1f(glassProgram.uniforms.uSurfaceOpacity, surface.opacity ?? 1)
       gl.uniform1f(glassProgram.uniforms.uLiveBackdrop, surface.kind === 'active-composer' ? 1 : 0)
-      const optics = surfaceOptics(surface.kind, options.palette, options.wallpaper.opacity, options.decorativeDetails)
+      const optics = surfaceOptics(surface.kind, options.palette, options.wallpaper.opacity, options.decorativeDetails, options.wallpaper.period)
       gl.uniform1f(glassProgram.uniforms.uDetailSpecScale, optics.spec)
       gl.uniform1f(glassProgram.uniforms.uDetailFilmScale, optics.film)
       gl.uniform4fv(glassProgram.uniforms.uTint, optics.tint)

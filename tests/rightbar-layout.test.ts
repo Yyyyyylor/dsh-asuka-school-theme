@@ -1,5 +1,56 @@
-import { describe, expect, it } from 'vitest'
-import { matchesRightbarShortcut, narrowRightbarWidths } from '../src/client/rightbar-layout.js'
+import { describe, expect, it, vi } from 'vitest'
+import { installNarrowRightbarLayout, matchesRightbarShortcut, narrowRightbarWidths } from '../src/client/rightbar-layout.js'
+
+it('tracks a wide frame across resize-only breakpoint crossings and releases detached frames', () => {
+  const resize = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }
+  let resized!: () => void
+  let flush!: () => void
+  const view = Object.assign(new EventTarget(), {
+    ResizeObserver: class { constructor(cb: () => void) { resized = cb; return resize } },
+    MutationObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame(cb: () => void) { flush = cb; return 1 },
+    cancelAnimationFrame: vi.fn(),
+  })
+  let width = 1024
+  const attrs = new Map<string, string>()
+  const styles = new Map<string, string>()
+  const frame = {
+    getBoundingClientRect: () => ({ width }),
+    querySelector: () => panel,
+    getAttribute: (key: string) => attrs.get(key) ?? null,
+    setAttribute: attrs.set.bind(attrs), removeAttribute: attrs.delete.bind(attrs),
+    style: {
+      gridTemplateColumns: '56px 1fr 0px',
+      getPropertyValue: (key: string) => styles.get(key) ?? '',
+      getPropertyPriority: () => '',
+      setProperty: styles.set.bind(styles), removeProperty: styles.delete.bind(styles),
+    },
+  }
+  const panel = { hasAttribute: () => true, querySelector: () => null }
+  const frames = [frame]
+  const root = Object.assign(new EventTarget(), {
+    defaultView: view, body: { hasAttribute: () => true }, querySelectorAll: () => frames,
+  })
+  const dispose = installNarrowRightbarLayout(root as unknown as Document)
+  expect(resize.observe).toHaveBeenCalledWith(frame)
+  for (width of [767, 768, 640, 0, 600]) {
+    resized()
+    flush()
+    const narrow = width > 0 && width < 768
+    expect(attrs.get('data-asuka-narrow-rightbar')).toBe(narrow ? 'push' : undefined)
+    expect(styles.size).toBe(narrow ? 4 : 0)
+    expect(resize.unobserve).not.toHaveBeenCalled()
+  }
+  frames.pop()
+  resized()
+  flush()
+  expect(resize.unobserve).toHaveBeenCalledWith(frame)
+  expect(attrs.size + styles.size).toBe(0)
+  resized()
+  dispose()
+  expect(view.cancelAnimationFrame).toHaveBeenCalledWith(1)
+  expect(resize.disconnect).toHaveBeenCalledOnce()
+})
 
 describe('narrow rightbar room', () => {
   it.each([735, 620, 375])('shares the %ipx frame without covering its main column', width => {

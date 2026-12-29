@@ -153,7 +153,14 @@ describe('RangeRow', () => {
       act(() => { section = create(<AsukaSection {...props as never} />) })
       expect(quickSelection().children).toEqual(['scene.night'])
       expect(sectionSelection().findByType('b').children).toEqual(['scene.night'])
+      act(() => { vi.advanceTimersByTime(2999) })
+      expect(quick.root.findAllByProps({ role: 'status' })).toHaveLength(0)
+      act(() => { vi.advanceTimersByTime(1) })
+      for (const component of [quick, section]) {
+        expect(component.root.findByProps({ role: 'status' }).children).toEqual(['section.savingSlowly'])
+      }
       await act(async () => { refuseScene(false) })
+      expect(section.root.findAllByProps({ role: 'status' })).toHaveLength(0)
       expect(quickSelection().children).toEqual(['scene.morning'])
       expect(sectionSelection().findByType('b').children).toEqual(['scene.morning'])
       expect(quick.root.findByProps({ role: 'alert' }).children).toEqual(['section.writeFailed'])

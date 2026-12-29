@@ -23,6 +23,7 @@ export function AsukaQuickRow({ t, useAsukaSettings, setMode, setScene }: AsukaQ
         <span className="asuka-kicker">{t('quick.kicker')}</span>
         <strong>{t('quick.label')}</strong>
         <p>{t(availability ?? 'quick.description')}</p>
+        {view.savingSlowly && <p role="status">{t('section.savingSlowly')}</p>}
         {view.writeFailed && <p role="alert">{t('section.writeFailed')}</p>}
       </div>
       <div className="asuka-mode-switch" role="group" aria-label={t('quick.label')}>

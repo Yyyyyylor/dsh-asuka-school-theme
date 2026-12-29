@@ -22,17 +22,31 @@ import { installNarrowRightbarLayout } from './rightbar-layout.js'
 
 export const inject = ['slots', 'locale', 'sessions', 'configForms']
 
+// These hooks change host behaviour or track layout. Keep only the settings
+// and title slots (and their styles) available when the theme is off.
+function installThemeEffects(): () => void {
+  const disposers: Array<() => void> = []
+  const dispose = () => {
+    while (disposers.length) disposers.pop()!()
+  }
+  try {
+    for (const install of [installLiquidGlass, installCommandMenuToggleGuard, installDockCloseMotion, installNarrowRightbarLayout]) {
+      disposers.push(install())
+    }
+  } catch (error) {
+    dispose()
+    throw error
+  }
+  return dispose
+}
+
 export function apply(ctx: Context): void {
   ctx.effect(() => installAsukaStyles(), 'asuka-school-theme: owned styles')
-  ctx.effect(() => installLiquidGlass(), 'asuka-school-theme: liquid glass optics')
-  ctx.effect(() => installCommandMenuToggleGuard(), 'asuka-school-theme: command menu toggle compatibility')
-  ctx.effect(() => installDockCloseMotion(), 'asuka-school-theme: dock close motion')
-  ctx.effect(() => installNarrowRightbarLayout(), 'asuka-school-theme: narrow rightbar layout')
   ctx.effect(() => ctx.locale.register(ASUKA_LOCALE_NAMESPACE, asukaLocales), 'asuka-school-theme: locales')
 
   const scope = ctx.configForms.get<AsukaThemeSettings>(ASUKA_SETTINGS_NAMESPACE_ID)
   const store = createAsukaSettingsStore()
-  const controller = createAsukaThemeController({ settings: scope, syncView: store.sync })
+  const controller = createAsukaThemeController({ settings: scope, syncView: store.sync, installThemeEffects })
   ctx.effect(() => () => controller.dispose(), 'asuka-school-theme: controller')
   const settingsProps = { ...controller, useAsukaSettings: store.useAsukaSettings }
 

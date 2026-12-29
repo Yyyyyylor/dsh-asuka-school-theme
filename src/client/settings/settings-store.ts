@@ -8,6 +8,7 @@ export interface AsukaSettingsViewState {
   settings: AsukaThemeSettings
   scene: 'off' | WallpaperPeriod
   writeFailed: boolean
+  savingSlowly: boolean
 }
 
 export interface AsukaSettingsInjected {
@@ -29,6 +30,7 @@ export function createAsukaSettingsStore() {
     settings: { ...DEFAULT_ASUKA_SETTINGS },
     scene: 'off',
     writeFailed: false,
+    savingSlowly: false,
   })
   return {
     sync(next: AsukaSettingsViewState): void {

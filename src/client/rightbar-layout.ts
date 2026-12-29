@@ -1,5 +1,6 @@
-const FRAME = 'div:has(> [data-rightbar-col])'
-const PANEL = '[data-sidebar-right-panel]'
+import { RIGHTBAR_COLUMN, RIGHTBAR_FRAME as FRAME, RIGHTBAR_MODE, RIGHTBAR_PANEL as PANEL } from './host-selectors.js'
+
+const TRACKED = `${RIGHTBAR_COLUMN}, ${PANEL}, ${RIGHTBAR_MODE}, [role="tooltip"]`
 const MARKER = 'data-asuka-narrow-rightbar'
 const BUTTON_MARKER = 'data-asuka-rightbar-mode'
 const WIDTHS = ['--asuka-narrow-sidebar-width', '--asuka-narrow-panel-width', '--asuka-narrow-track-width', '--asuka-narrow-full-width'] as const
@@ -43,6 +44,7 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
   const view = root.defaultView
   if (!view?.MutationObserver || !view.ResizeObserver) return () => {}
   const states = new Map<HTMLElement, FrameState>()
+  const observed = new Set<HTMLElement>()
   let pending = 0
   let disposed = false
   let composing = false
@@ -78,21 +80,32 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
       if (saved.value) frame.style.setProperty(name, saved.value, saved.priority)
       else frame.style.removeProperty(name)
     })
-    resize.unobserve(frame)
     states.delete(frame)
   }
   const sync = () => {
     pending = 0
     if (disposed) return
     const active = root.body.hasAttribute('data-asuka-school-theme')
-    const frames = new Set(root.querySelectorAll<HTMLElement>(FRAME))
+    const frames = new Set(active ? root.querySelectorAll<HTMLElement>(FRAME) : [])
+    // Measurement outlives narrow styling: a wide frame can become narrow
+    // through layout alone, without any attribute or child-list changes.
+    for (const frame of observed) {
+      if (!frames.has(frame)) {
+        resize.unobserve(frame)
+        observed.delete(frame)
+      }
+    }
     const widths = new Map<HTMLElement, number>()
-    if (active) {
-      for (const frame of frames) widths.set(frame, frame.getBoundingClientRect().width)
+    for (const frame of frames) {
+      if (!observed.has(frame)) {
+        observed.add(frame)
+        resize.observe(frame)
+      }
+      widths.set(frame, frame.getBoundingClientRect().width)
     }
     for (const [frame, state] of states) {
       const width = widths.get(frame)
-      if (!active || width === undefined || width >= 768) restore(frame, state)
+      if (width === undefined || width <= 0 || width >= 768) restore(frame, state)
     }
     if (!active) return
     for (const frame of frames) {
@@ -110,7 +123,6 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
           value: frame.style.getPropertyValue(name), priority: frame.style.getPropertyPriority(name),
         })), fullscreen: false, label: null }
         states.set(frame, state)
-        resize.observe(frame)
       }
       if (state.panel !== panel) { restoreLabel(state); state.panel = panel; state.fullscreen = false }
       // Read the host's requested first track, never our interpolated grid.
@@ -125,7 +137,7 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
       const fullscreen = state.fullscreen
       const mode = fullscreen ? 'fullscreen' : 'push'
       if (frame.getAttribute(MARKER) !== mode) frame.setAttribute(MARKER, mode)
-      const button = panel.querySelector<HTMLElement>('[data-sidebar-right-mode]')
+      const button = panel.querySelector<HTMLElement>(RIGHTBAR_MODE)
       if (button !== state.button) {
         restoreLabel(state)
         state.button = button ?? undefined
@@ -162,21 +174,26 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
     }
   }
   const schedule = () => { if (!disposed && !pending) pending = view.requestAnimationFrame(sync) }
+  const toggleFullscreen = (state: FrameState) => {
+    if (pending) view.cancelAnimationFrame(pending)
+    state.fullscreen = !state.fullscreen
+    sync()
+  }
   const resize = new view.ResizeObserver(schedule)
   const mutations = new view.MutationObserver(records => {
     if (records.some(record => record.type === 'characterData'
       ? record.target.parentElement?.closest('[role="tooltip"]') != null
       : record.type === 'childList'
       ? [...record.addedNodes, ...record.removedNodes].some(node => node instanceof view.HTMLElement
-        && (node.matches(`${FRAME}, ${PANEL}, [data-sidebar-right-mode], [role="tooltip"]`) || node.querySelector(PANEL)))
+        && (node.matches(TRACKED) || node.querySelector(TRACKED)))
       : record.target === root.body || (record.target instanceof view.HTMLElement
-        && (record.target.matches(`${FRAME}, ${PANEL}, [data-sidebar-right-mode], [role="tooltip"]`) || record.attributeName === 'hidden')))) schedule()
+        && (record.target.matches(TRACKED) || observed.has(record.target) || record.attributeName === 'hidden' || record.attributeName === 'data-rightbar-col')))) schedule()
   })
   mutations.observe(root.body, { childList: true, subtree: true, attributes: true, characterData: true,
-    attributeFilter: ['style', 'hidden', 'aria-label', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-asuka-school-theme'] })
+    attributeFilter: ['style', 'hidden', 'aria-label', 'data-rightbar-col', 'data-sidebar-right-open', 'data-sidebar-right-panel', 'data-asuka-school-theme'] })
   const toggle = (event: MouseEvent) => {
     if (!(event.target instanceof view.Element)) return
-    const button = event.target.closest('[data-sidebar-right-mode]')
+    const button = event.target.closest(RIGHTBAR_MODE)
     const frame = button?.closest<HTMLElement>(FRAME)
     const state = frame && states.get(frame)
     if (!frame || !state || !root.body.hasAttribute('data-asuka-school-theme') || frame.getBoundingClientRect().width >= 768) return
@@ -184,8 +201,7 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
     // activation, but return to our narrow push layout without closing the dock.
     event.preventDefault()
     event.stopPropagation()
-    state.fullscreen = !state.fullscreen
-    sync()
+    toggleFullscreen(state)
   }
   const keydown = (event: KeyboardEvent) => {
     // Run after local controls, before the host's window-bubble dispatcher.
@@ -202,7 +218,7 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
       || !root.body.hasAttribute('data-asuka-school-theme') || frame.getBoundingClientRect().width >= 768
       || !matchesRightbarShortcut(event, button.getAttribute('aria-keyshortcuts') ?? '')) return
     event.preventDefault()
-    if (!event.repeat) { state.fullscreen = !state.fullscreen; sync() }
+    if (!event.repeat) toggleFullscreen(state)
   }
   const compositionStart = () => { composing = true }
   const compositionEnd = () => { composing = false }
@@ -217,6 +233,7 @@ export function installNarrowRightbarLayout(root: Document = document): () => vo
     if (pending) view.cancelAnimationFrame(pending)
     mutations.disconnect()
     resize.disconnect()
+    observed.clear()
     root.removeEventListener('click', toggle, true)
     root.removeEventListener('keydown', keydown)
     root.removeEventListener('compositionstart', compositionStart, true)

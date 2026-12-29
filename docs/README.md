@@ -35,10 +35,11 @@ Host 入口为 `src/index.ts`，Client 入口为 `src/client/index.ts`。两端�
 | Host 设置与资源路由 | `src/index.ts`、`src/settings.ts` | `tests/dsh-contract.test.ts`、`tests/asset-route.test.ts` |
 | 设置默认值、时段与校验 | `src/shared/settings.ts` | `tests/settings.test.ts` |
 | Client 注册与生命周期 | `src/client/index.ts` | `tests/dsh-contract.test.ts` |
+| 宿主 DOM 共用选择器 | `src/client/host-selectors.ts` | `scripts/check-host-dom.mjs`，在隔离 DSH Web 中按[兼容性文档](COMPATIBILITY.md)验证 |
 | 输入框加号菜单二次点击兼容 | `src/client/command-menu.ts` | `tests/command-menu.test.ts`，外加真实浏览器交互回归 |
 | 关闭分栏动画与尺寸跟踪 | `src/client/dock-motion.ts` | `tests/dock-motion.test.ts`，外加真实 DSH 尺寸与分栏按钮验证 |
 | 窄窗口右栏并排布局 | `src/client/rightbar-layout.ts`、`src/client/styles.ts` | `tests/rightbar-layout.test.ts`，外加真实 DSH 开关、全屏和窗口尺寸验证 |
-| 场景与设置协调 | `src/client/controller.ts` | `tests/controller.test.ts` |
+| 场景、主题启停、设置合并与慢保存提示 | `src/client/controller.ts` | `tests/controller.test.ts`、`tests/range-row.test.tsx` |
 | 主题 token 和启停恢复 | `src/client/presentation.ts`、`src/client/themes/` | `tests/themes.test.ts`、`tests/styles.test.ts` |
 | 壁纸加载、预载与切换 | `src/shared/wallpapers.ts`、`src/client/wallpaper/runtime.ts` | `tests/wallpaper-runtime.test.ts`、`tests/asset-route.test.ts` |
 | 快捷行与完整设置页 | `src/client/settings/` | `tests/range-row.test.tsx` |

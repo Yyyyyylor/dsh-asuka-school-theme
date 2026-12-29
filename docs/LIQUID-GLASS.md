@@ -5,6 +5,16 @@ shared renderer in DSH Desktop. It does not implement native window materials.
 
 ## Surface split
 
+CSS and WebGL resolve glass colors from the presented theme. Dark mode always
+uses night glass. Light mode uses morning glass for a morning wallpaper and
+noon glass otherwise. Manual wallpaper selection can therefore cross the
+light/dark boundary while retaining the preset's foreground colors.
+The image, mask and filter still follow the selected wallpaper period. For
+opposite light/dark pairs, CSS strengthens the Settings, reading and fallback
+fills. WebGL increases the tint with image opacity, reaching 0.76 at 100%
+before the Session and page adjustments (capped at 0.86). At zero opacity
+the WebGL tint remains the original palette tint.
+
 `liquid-glass.ts` installs a demand-driven WebGL 1 renderer only while the theme
 and a decoded wallpaper are active. It marks the left sidebar shell, conversation
 header, docked Session aside, right DockKit panes/empty pane, Plugins and
@@ -12,8 +22,9 @@ Automation headings and scrollports, and both Hero and active-chat composers wit
 `data-asuka-liquid-surface="webgl"`. On painted surfaces, CSS suppresses the
 duplicate frost, makes the border color transparent and removes the outer box
 shadow while retaining the 1px border box and radius. A missing WebGL context,
-context loss, Theme Off, or disabled
-wallpaper removes the marker and restores the original CSS frost.
+context loss or disabled wallpaper removes the marker and restores CSS frost.
+Theme Off releases the renderer, observers and event handlers and restores
+the native appearance. The bounded image cache remains available until unload.
 
 The active-chat composer sits inside the sticky bottom seat of the conversation
 scrollport above live scrolling replies and code blocks. Because WebGL cannot

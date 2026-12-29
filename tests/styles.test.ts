@@ -166,7 +166,9 @@ describe('wallpaper compositing styles', () => {
   it('layers a frosted mask and scene-aware liquid glass only on the settings modal', () => {
     expect(ASUKA_STYLES).toContain('--asuka-settings-glass-surface:')
     expect(ASUKA_STYLES).toContain(`body[data-asuka-school-theme] ${settingsDialog} {`)
-    expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme][data-asuka-school-scene='night'] {")
+    expect(ASUKA_STYLES).not.toContain("[data-asuka-school-theme][data-asuka-school-scene='night']")
+    expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme='light'][data-asuka-school-scene='night'],")
+    expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme='dark']:is([data-asuka-school-scene='morning'], [data-asuka-school-scene='noon'])")
     expect(ASUKA_STYLES).toContain('backdrop-filter: blur(2px) saturate(1.15) brightness(var(--asuka-settings-mask-brightness));')
     expect(ASUKA_STYLES).toContain('--asuka-settings-glass-blur: 48px;')
     expect(ASUKA_STYLES).toContain('backdrop-filter: blur(var(--asuka-settings-glass-blur)) var(--asuka-liquid-filter, blur(0px)) saturate(1.4) brightness(var(--asuka-settings-glass-brightness));')
@@ -237,8 +239,8 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('--dsw-alias-markdown-code-block: var(--asuka-glass-code-surface);')
     for (const selector of [
       'body[data-asuka-school-theme] {',
-      "body[data-asuka-school-theme][data-asuka-school-scene='morning'] {",
-      "body[data-asuka-school-theme][data-asuka-school-scene='night'] {",
+      "body[data-asuka-school-theme='light'][data-asuka-school-scene='morning'] {",
+      "body[data-asuka-school-theme='dark'] {",
     ]) {
       const block = ASUKA_STYLES.split(selector)[1]?.split('}')[0]
       expect(block).toContain('--asuka-glass-code-surface:')

@@ -201,7 +201,7 @@ describe('Asuka theme controller', () => {
 
   it.each([
     ['morning', 'noon'], ['morning', 'night'],
-  ] as const)('holds the final %s/%s selection through repeated older acknowledgements', async (first, second) => {
+  ] as const)('keeps the first in-flight and last unsent %s/%s scene atomic', async (first, second) => {
     let value = { ...DEFAULT_ASUKA_SETTINGS }
     let revision = 1
     const watchers = new Set<() => void>()
@@ -224,13 +224,14 @@ describe('Asuka theme controller', () => {
     const beforeAcknowledgements = views.length
     const presentationCount = presentation.apply.mock.calls.length
     const wallpaperCount = wallpaper.apply.mock.calls.length
-    for (let index = 0; index < 5; index += 1) {
+    for (let index = 0; index < 2; index += 1) {
       expect(replies).toHaveLength(index + 1)
       replies[index]()
       await Promise.resolve()
       expect(views.at(-1)?.settings.wallpaperPeriod).toBe(first)
     }
     expect(views.slice(beforeAcknowledgements).every(view => view.settings.wallpaperPeriod === first)).toBe(true)
+    expect(replies).toHaveLength(2)
     expect(presentation.apply).toHaveBeenCalledTimes(presentationCount)
     expect(wallpaper.apply).toHaveBeenCalledTimes(wallpaperCount)
 
@@ -239,6 +240,76 @@ describe('Asuka theme controller', () => {
     watchers.forEach(listener => listener())
     expect(views.at(-1)?.settings.wallpaperPeriod).toBe(second)
     controller.dispose()
+  })
+
+  it('owns one set of effects across activation, rollback, off and disposal', async () => {
+    const stop = vi.fn()
+    const installThemeEffects = vi.fn(() => stop)
+    let value: AsukaThemeSettings = { ...DEFAULT_ASUKA_SETTINGS }
+    let notify = () => {}
+    const scope = {
+      getSnapshot: () => ({ status: 'ready', value, writable: true }),
+      subscribe: (listener: () => void) => { notify = listener; return () => {} },
+      set: async () => false,
+    }
+    const controller = createAsukaThemeController({ settings: scope as never, syncView: vi.fn(), installThemeEffects })
+    expect(installThemeEffects).not.toHaveBeenCalled()
+    value = { ...value, mode: 'after-class', wallpaperPeriod: 'morning' }
+    notify()
+    value = { ...value, wallpaperPeriod: 'night' }
+    notify()
+    expect(installThemeEffects).toHaveBeenCalledOnce()
+    expect(presentation.apply).toHaveBeenLastCalledWith('after-class', 'night', false)
+    controller.setMode('off')
+    expect(stop).toHaveBeenCalledOnce()
+    await Promise.resolve()
+    expect(installThemeEffects).toHaveBeenCalledTimes(2)
+    value = { ...value, mode: 'off' }
+    notify()
+    notify()
+    expect(stop).toHaveBeenCalledTimes(2)
+    value = { ...value, mode: 'tokyo3-night' }
+    notify()
+    controller.dispose()
+    controller.dispose()
+    expect(stop).toHaveBeenCalledTimes(3)
+  })
+
+  it('bounds unsent edits and preserves reset, scene and subsequent overrides', async () => {
+    vi.useFakeTimers()
+    const first = Promise.withResolvers<boolean>()
+    const set = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue(true)
+    const mutate = vi.fn().mockResolvedValue(true)
+    const scope = {
+      getSnapshot: () => ({ status: 'ready', value: DEFAULT_ASUKA_SETTINGS, writable: true }),
+      subscribe: () => () => {}, set, mutate,
+    }
+    const syncView = vi.fn()
+    const controller = createAsukaThemeController({ settings: scope as never, syncView })
+    controller.setOpacity(0.1)
+    controller.setBlur(2)
+    controller.setScene('night')
+    controller.reset()
+    controller.setScene('morning')
+    controller.setWallpaperEnabled(false)
+    for (let i = 1; i <= 100; i++) {
+      controller.setBlur(i % 20)
+      controller.setOpacity(i / 100)
+    }
+    expect(set.mock.calls).toEqual([['wallpaperOpacity', 0.1]])
+    expect(mutate).not.toHaveBeenCalled()
+    expect(syncView.mock.lastCall?.[0].settings).toMatchObject({
+      mode: 'after-class', wallpaperPeriod: 'morning', wallpaperEnabled: false, wallpaperOpacity: 1, wallpaperBlurPx: 0,
+    })
+    first.resolve(false)
+    await vi.runAllTimersAsync()
+    expect(mutate.mock.calls.map(([ops]) => ops.map((op: { op: string }) => op.op))).toEqual([
+      Object.keys(DEFAULT_ASUKA_SETTINGS).map(() => 'unset'), ['set', 'set', 'set'],
+    ])
+    expect(set.mock.calls.slice(1)).toEqual([['wallpaperEnabled', false], ['wallpaperBlurPx', 0], ['wallpaperOpacity', 1]])
+    expect(syncView.mock.lastCall?.[0]).toMatchObject({ savingSlowly: false, writeFailed: false })
+    controller.dispose()
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('keeps Auto and the shared selection in sync while a ready form is read-only and wallpaper is off', () => {

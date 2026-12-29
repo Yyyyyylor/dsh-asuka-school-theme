@@ -86,21 +86,47 @@ describe('SessionTitleEditor', () => {
     let input = open(view.renderer)
     act(() => { input.props.onCompositionStart() })
     act(() => { input.props.onKeyDown(keyEvent('Enter', true)) })
+    act(() => { input.props.onKeyDown(keyEvent('Escape', true)) })
+    act(() => { view.renderer.root.findByType('form').props.onSubmit({ preventDefault: vi.fn() }) })
     expect(view.renameTitle).not.toHaveBeenCalled()
 
     act(() => { input.props.onCompositionEnd() })
+    act(() => { input.props.onKeyDown({ ...keyEvent('Enter'), nativeEvent: { keyCode: 229 } }) })
+    act(() => { input.props.onKeyDown(keyEvent('Escape', true)) })
+    expect(view.renameTitle).not.toHaveBeenCalled()
+    expect(view.renderer.root.findByType('input')).toBe(input)
     act(() => { input.props.onKeyDown(keyEvent('Escape')) })
     expect(view.renderer.root.findAllByType('input')).toHaveLength(0)
+    act(() => { vi.runAllTimers() })
+    expect(view.triggerFocus).toHaveBeenCalledOnce()
 
     input = open(view.renderer)
     const form = view.renderer.root.findByType('form')
     act(() => {
       form.props.onBlur({
         currentTarget: { contains: () => false },
-        relatedTarget: null,
+        relatedTarget: { tagName: 'BUTTON' },
       })
     })
     expect(view.renderer.root.findAllByType('input')).toHaveLength(0)
+    act(() => { vi.runAllTimers() })
+    expect(view.triggerFocus).toHaveBeenCalledOnce()
+    act(() => { view.renderer.unmount() })
+  })
+
+  it('cancels by button and resets an interrupted composition on the next edit', async () => {
+    const view = renderEditor()
+    const input = open(view.renderer)
+    act(() => { input.props.onCompositionStart() })
+    act(() => { view.renderer.root.findByProps({ 'aria-label': 'sessionTitle.cancel' }).props.onClick() })
+    act(() => { vi.runAllTimers() })
+    expect(view.triggerFocus).toHaveBeenCalledOnce()
+    expect(view.renameTitle).not.toHaveBeenCalled()
+    open(view.renderer)
+    await act(async () => {
+      view.renderer.root.findByType('form').props.onSubmit({ preventDefault: vi.fn() })
+    })
+    expect(view.renameTitle).toHaveBeenCalledOnce()
     act(() => { view.renderer.unmount() })
   })
 
@@ -122,6 +148,24 @@ describe('SessionTitleEditor', () => {
       view.renderer.root.findByType('input').props.onChange({ currentTarget: { value: 'Retry title' } })
     })
     expect(view.renderer.root.findAllByProps({ role: 'alert' })).toHaveLength(0)
+    act(() => { view.renderer.unmount() })
+  })
+
+  it('keeps a rejection visible when disabling the focused control delivers a late blur', async () => {
+    const result = Promise.withResolvers<void>()
+    const view = renderEditor(vi.fn(() => result.promise))
+    const input = open(view.renderer)
+    act(() => { input.props.onKeyDown(keyEvent('Enter')) })
+    const pendingBlur = view.renderer.root.findByType('form').props.onBlur
+    await act(async () => {
+      result.reject(new Error('Offline'))
+      await Promise.resolve()
+      pendingBlur({ currentTarget: { contains: () => false }, relatedTarget: null })
+    })
+    expect(view.renderer.root.findByProps({ role: 'alert' }).children).toEqual(['Offline'])
+    expect(view.renderer.root.findByType('input').props.value).toBe('Current session title')
+    act(() => { vi.runAllTimers() })
+    expect(view.inputFocus).toHaveBeenCalledTimes(2)
     act(() => { view.renderer.unmount() })
   })
 

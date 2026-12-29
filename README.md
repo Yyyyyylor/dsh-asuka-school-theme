@@ -68,8 +68,10 @@ are also accepted as package specifiers.
 
 - **Scenes:** On the Way to School, Noon Classroom, and Tokyo-3 Night. Automatic
   scheduling follows local time: Early `06:00–11:00`, Noon `11:00–17:00`, Night
-  `17:00–06:00`. The plugin is **Off** by default and never changes DSH's own
-  Light/Dark/System preference.
+  `17:00–06:00`. With a manual wallpaper period, text and glass keep the preset's
+  light or dark mode. The theme is **Off** by default and never changes DSH's own
+  Light/Dark/System preference. Off stops glass rendering and dock and rightbar
+  layout tracking, and leaves the composer's add menu to DSH.
 - **Liquid glass:** WebGL 1 adds curved bevel refraction, chromatic dispersion,
   specular rims, pointer rainbow highlights, and up to six overlapping click
   ripples. The active composer uses a live backdrop so scrolling replies and
@@ -83,8 +85,11 @@ are also accepted as package specifiers.
   [Liquid Glass implementation](docs/LIQUID-GLASS.md).
 - **Controls:** Use **Settings → General → Theme-Asuka** for the quick scene
   switch and **Settings → Theme-Asuka** for scheduling, wallpaper opacity and
-  blur, decorative details, reduced motion, and reset.
-- **Conversation:** Rename the session next to its title. Either the plugin
+  blur, decorative details, reduced motion, and reset. Rapid edits replace
+  superseded unsent changes. A saving notice appears after three seconds.
+- **Conversation:** Rename the session next to its title even with the theme off.
+  Enter and Escape stay with the IME during composition. Clicking away cancels
+  editing and leaves focus on the new control. Either the plugin
   setting or the system's reduced-motion preference disables nonessential
   animation while retaining static glass.
 

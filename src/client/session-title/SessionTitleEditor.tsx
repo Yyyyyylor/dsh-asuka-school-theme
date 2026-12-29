@@ -48,21 +48,24 @@ export function SessionTitleEditor({ sessionId, useSessions, renameTitle, t }: S
   }, [])
 
   const openEditor = () => {
+    if (focusTimerRef.current !== undefined) clearTimeout(focusTimerRef.current)
+    composingRef.current = false
     setDraft(currentTitle)
     setError(null)
     setEditing(true)
   }
 
-  const closeEditor = useCallback(() => {
+  const closeEditor = useCallback((restoreFocus: boolean) => {
     if (savingRef.current) return
+    composingRef.current = false
     setEditing(false)
     setError(null)
-    restoreTriggerFocus()
+    if (restoreFocus) restoreTriggerFocus()
   }, [restoreTriggerFocus])
 
   const confirmRename = useCallback(async () => {
     const title = draft.trim()
-    if (savingRef.current || title === '') return
+    if (composingRef.current || savingRef.current || title === '') return
 
     savingRef.current = true
     setSaving(true)
@@ -87,19 +90,23 @@ export function SessionTitleEditor({ sessionId, useSessions, renameTitle, t }: S
   }, [draft, renameTitle, restoreTriggerFocus, t])
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Some IMEs report the last composition key only as keyCode 229.
+    if (composingRef.current || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return
     if (event.key === 'Escape') {
       event.preventDefault()
-      closeEditor()
+      closeEditor(true)
       return
     }
-    if (event.key !== 'Enter' || composingRef.current || event.nativeEvent.isComposing) return
+    if (event.key !== 'Enter') return
     event.preventDefault()
     void confirmRename()
   }
 
   const handleBlur = (event: FocusEvent<HTMLFormElement>) => {
-    if (event.currentTarget.contains(event.relatedTarget)) return
-    closeEditor()
+    // Disabling a focused control can dispatch blur after an immediate
+    // rejection cleared savingRef, before React committed the error view.
+    if (saving || event.currentTarget.contains(event.relatedTarget)) return
+    closeEditor(false)
   }
 
   if (!editing) {
@@ -161,7 +168,7 @@ export function SessionTitleEditor({ sessionId, useSessions, renameTitle, t }: S
         aria-label={t('sessionTitle.cancel')}
         title={t('sessionTitle.cancel')}
         disabled={saving}
-        onClick={closeEditor}
+        onClick={() => closeEditor(true)}
       >
         <CloseIcon />
       </button>

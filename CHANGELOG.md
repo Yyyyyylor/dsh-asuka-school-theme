@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Match CSS glass to the WebGL and text palette when a manual wallpaper uses a different light/dark mode.
+- Release glass, composer menu, dock and rightbar hooks on Theme Off. Track frame-only resizes across the 768px breakpoint in both directions.
+- Coalesce fully superseded unsent settings edits, preserve atomic scene and reset operations, and show a status message after three seconds of pending saves.
+- Leave Enter, Escape and form submission to the IME during composition. Keep focus on the destination when a title edit is cancelled by blur.
+
+### Changed
+
+- Share host selectors across CSS, geometry and interaction code and add a browser check for the DSH DOM contract.
+
 ## [3.5.1] - 2026-12-27
 
 ### Changed

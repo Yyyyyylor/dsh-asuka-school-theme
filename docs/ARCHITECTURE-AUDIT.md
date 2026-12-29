@@ -32,7 +32,13 @@ failure, and overlays pending edits on the last accepted Host snapshot. It
 submits one write at a time: DSH only publishes the latest queued ConfigForm
 response and does not reload on transport rejection. This lets each successful
 write reach the mirror before the next submission, without hiding unrelated
-Host updates or delaying optimistic interactions. Range previews are separate:
+Host updates or delaying optimistic interactions. A new edit replaces only unsent
+operations whose entire field set it covers. The current request is retained.
+A reset can supersede all unsent edits; a later single-field edit cannot split
+a reset or scene. With seven fields, one scene and one reset shape, at most
+nine unsent operations remain. Both settings slots show a waiting status after
+three seconds until the queue drains. This does not time out or retry a write.
+Range previews are separate:
 closing the page drops only the uncommitted preview, and a failed commit
 restores the inline wallpaper values without discarding a newer draft. Both
 slots subscribe to one controller-owned snapshot store; their inject functions
@@ -52,6 +58,15 @@ registration are owned by Cordis effects. Slot contributions wait for their
 declared slots with `ctx.slots.inject`, so they are removed with their
 contributor and never claim a shell-owned seat.
 
+The controller starts one group of visual and interaction effects after applying
+an enabled presentation. Off and disposal synchronously release the glass,
+composer menu, dock and rightbar hooks. A refused Off write reinstalls them
+from the accepted snapshot. Styles, settings and title editing stay available
+while Off. Explicit title cancellation restores trigger focus; leaving the form
+preserves the destination focus. Composition guards cover keyboard and submit.
+Both the in-flight flag and rendered saving state guard blur so an immediate
+failure cannot dismiss the draft while a disabled button loses focus.
+
 DSH `0.2.2-rc.5` passes the workspace button as an anchor to its own Menu.
 The native outside-pointer handler recognizes that anchor, so the button's
 second click closes the menu through the host's normal toggle path.
@@ -65,7 +80,7 @@ Other sources, composing drafts, opening and outside clicks retain native behavi
 The guard does not access private React/editor state or add service dependencies;
 Cordis disposal removes its listener.
 
-`dock-motion.ts` is also owned by a Cordis effect. A MutationObserver discovers
+`dock-motion.ts` runs while the theme is active. A MutationObserver discovers
 right-side dock surfaces and follows the outer grid and its immediate tab
 hosts. A ResizeObserver records visible pane bounds while split and monitors
 container resizing. Only the
@@ -92,7 +107,9 @@ width/mode stays fixed during the native exit slide; only the occupied frame
 track is released. Dragging and both reduced-motion preferences remain immediate.
 
 `rightbar-layout.ts` adapts DSH's derived fullscreen rule below 768px while the
-theme is active. It retains the host's requested left track, assigns 45% of the
+theme is active. Its ResizeObserver tracks candidate frames even at wide and
+zero widths. Only narrow visible frames own temporary layout state. A frame
+leaving the DOM is unobserved. It retains the host's requested left track, assigns 45% of the
 remaining room (capped at 340px) to the right panel, and reserves that track only
 while expanded. Docks stay mounted and retain their native edge slide, focus,
 navigation and room measurement. Native automatic-fullscreen exit collapses the
@@ -110,7 +127,7 @@ by the host; the adapter restores only label values it still owns.
 
 ## Appearance isolation
 
-The rounded-refraction enhancement is a separate Cordis effect in
+The controller owns the rounded-refraction enhancement in
 `liquid-glass.ts`. It consumes decoded wallpaper state published by the existing
 wallpaper runtime and renders wallpaper refraction on structural surfaces,
 including the new-session composer. The sticky active-chat composer keeps a

@@ -1,13 +1,15 @@
+import { COMPOSER_ADD, COMPOSER_CARD, COMPOSER_COMMAND, COMPOSER_EDITOR } from './host-selectors.js'
+
 /* In DSH 0.2, focusing the draft can clear the programmatic launcher's state
    while leaving its command menu visible. The next native + click then opens
    it again. Use the editor's existing Escape arbitration for this close only. */
 export function installCommandMenuToggleGuard(root: Document = document): () => void {
   const onClick = (event: MouseEvent) => {
     if (event.button !== 0 || !(event.target instanceof Element)) return
-    const trigger = event.target.closest("[data-composer-card] button[class*='_add'][aria-haspopup='listbox']:not(:disabled)")
-    const card = trigger?.closest('[data-composer-card]')
-    if (!card?.querySelector("[data-trigger-menu] :is([role='option'][id^='dsh-slash-option-command-'], [role='status'][data-source='command'])")) return
-    const editor = card.querySelector<HTMLElement>('[data-composer-input]')
+    const trigger = event.target.closest(COMPOSER_ADD)
+    const card = trigger?.closest(COMPOSER_CARD)
+    if (!card?.querySelector(COMPOSER_COMMAND)) return
+    const editor = card.querySelector<HTMLElement>(COMPOSER_EDITOR)
     if (!editor || editor.hasAttribute('data-composer-composing')) return
     const escape = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })
     editor.dispatchEvent(escape)

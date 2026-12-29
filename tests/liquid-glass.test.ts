@@ -3,19 +3,21 @@ import { crossfadeEase, glassHighlight, installLiquidGlass } from '../src/client
 import { BLUR_FRAGMENT_SHADER, GLASS_FRAGMENT_SHADER, MAX_RIPPLES_PER_SURFACE, WALLPAPER_FRAGMENT_SHADER } from '../src/client/liquid-glass-shaders.js'
 import {
   ACTIVE_COMPOSER,
-  classifyLiquidSurface,
   CONTRIBUTED_HEADING,
-  coverTransform,
-  intersectRects,
-  liquidBevel,
-  pageGlassRects,
-  parseMaskStop,
   PLUGINS_BAR,
   PLUGINS_DETAIL,
   PLUGINS_MOBILE_BAR,
   PLUGINS_SEARCH_HEADER,
   PLUGINS_SUBPAGE,
   PLUGINS_WORKSPACE,
+} from '../src/client/host-selectors.js'
+import {
+  classifyLiquidSurface,
+  coverTransform,
+  intersectRects,
+  liquidBevel,
+  pageGlassRects,
+  parseMaskStop,
   presentationPalette,
   sceneTint,
   surfaceOptics,
@@ -239,6 +241,17 @@ describe('WebGL surface geometry and shader contracts', () => {
     for (const period of ['morning', 'noon', 'night'] as const) {
       for (const opacity of [0, 0.5, 1]) {
         expect(Reflect.apply(sceneTint, null, [period, opacity, true])).toEqual(sceneTint(period, opacity))
+      }
+    }
+  })
+
+  it('protects mixed-mode text surfaces without changing glass when the wallpaper is invisible', () => {
+    for (const [palette, image] of [['noon', 'night'], ['night', 'morning'], ['night', 'noon']] as const) {
+      for (const kind of ['sidebar', 'hero-composer', 'active-composer', 'rightbar', 'session-panel', 'page-body'] as const) {
+        expect(surfaceOptics(kind, palette, 0, true, image)).toEqual(surfaceOptics(kind, palette, 0, true))
+        const alpha = surfaceOptics(kind, palette, 1, true, image).tint[3]
+        expect(alpha).toBeGreaterThanOrEqual(0.76)
+        expect(alpha).toBeLessThanOrEqual(0.86)
       }
     }
   })

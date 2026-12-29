@@ -18,6 +18,7 @@ export interface AsukaThemeController {
 interface AsukaThemeControllerOptions {
     settings: ConfigForm<AsukaThemeSettings>;
     syncView: (next: AsukaSettingsViewState) => void;
+    installThemeEffects?: () => () => void;
 }
 /** Single source of truth for the Quick Row, Settings page, presentation, and wallpaper layer. */
 export declare function createAsukaThemeController(options: AsukaThemeControllerOptions): AsukaThemeController;

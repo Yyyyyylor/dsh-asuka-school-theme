@@ -51,6 +51,7 @@ export function AsukaSection({
         <h2 id="asuka-school-title">{t('section.heading')}</h2>
         <p>{t('section.description')}</p>
         {availability && <p role="status">{t(availability)}</p>}
+        {view.savingSlowly && <p role="status">{t('section.savingSlowly')}</p>}
         {view.writeFailed && <p role="alert">{t('section.writeFailed')}</p>}
       </header>
 

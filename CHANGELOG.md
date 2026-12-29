@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.3] - 2026-12-30
+
+### Changed
+
+- Support DSH `0.4.1-alpha.1` Web and Desktop with Cordis `4.3.1-alpha.1` and Schemastery `3.21.1-alpha.1`, retaining host-provided React `19.3.1`.
+
+### Fixed
+
+- Use DSH's single-pane and split-pane slide distances in the adapted narrow right sidebar and clear its glass rim when closed.
+- Match the CSS glass backing and fallback corners to the WebGL rims while retaining DSH's superellipses on native controls.
+- Keep the conversation title clear of Desktop caption controls in narrow layouts and make the Markdown quote rail readable on scene-tinted glass.
+
 ## [3.5.2] - 2026-12-29
 
 ### Fixed
@@ -349,6 +361,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kept the color preset synchronized with automatic wallpaper timing after restarting DSH.
 - Improved daytime code-block title readability and preserved sidebar visibility at full wallpaper opacity.
 
+[3.5.3]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.5.2...v3.5.3
 [3.5.2]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.5.1...v3.5.2
 [3.5.1]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.5.0...v3.5.1
 [3.5.0]: https://github.com/Yyyyyylor/dsh-asuka-school-theme/compare/v3.4.1...v3.5.0

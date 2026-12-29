@@ -11,7 +11,8 @@ body[data-asuka-school-theme] ${RIGHTBAR_PANEL} {
 }
 /* Keep dock cells on the same layout timeline as AppFrame's grid and our
    canvas. Wide native fullscreen waits for a transform transition; leave that
-   path and all floating hosts alone. A new dock cell needs a starting style. */
+   path and all floating hosts alone. DSH supplies a cell-relative 100% for a
+   single pane and a panel-wide length for a split, including on first mount. */
 @media (prefers-reduced-motion: no-preference) {
   body[data-asuka-liquid-engine='webgl'] :is([data-sidebar-right-panel='push'], [data-asuka-narrow-rightbar] [data-sidebar-right-panel])
   :is([data-dockkit-host='dock'], [data-dockkit-empty], [data-dockkit-divider]) {
@@ -88,7 +89,6 @@ body[data-asuka-school-theme] ${DOCK_SURFACE} > div:has([data-dockkit-pointer]) 
   }
   body[data-asuka-school-theme] [data-asuka-narrow-rightbar='push'] [data-sidebar-right-panel] {
     width: var(--asuka-narrow-panel-width) !important;
-    --dsh-sidebar-width: var(--asuka-narrow-panel-width) !important;
     --dsh-sidebar-right-panel-width: var(--asuka-narrow-panel-width) !important;
   }
   body[data-asuka-school-theme] [data-asuka-narrow-rightbar='fullscreen'] [data-sidebar-right-panel] {

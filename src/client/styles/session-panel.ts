@@ -9,6 +9,9 @@ body[data-asuka-school-theme] aside[data-session-panel] {
   background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 94%, transparent);
   box-shadow: inset 0 0 0 1px var(--asuka-page-edge), 0 4px 14px var(--asuka-glass-shadow);
 }
+body[data-asuka-school-theme] aside[data-session-panel='docked'] {
+  corner-shape: round;
+}
 body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] ${WEBGL_SESSION_PANEL} {
   background: transparent;
   box-shadow: none;

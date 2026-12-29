@@ -1,5 +1,17 @@
 # DSH Store review / 商店审查说明
 
+## 3.5.3 release / 3.5.3 版本说明
+
+`3.5.3` targets DSH `0.4.1-alpha.1` (all 13 DSH peers and matching development
+dependencies), with a Cordis `~4.3.1-alpha.1` peer. The only direct runtime
+dependency is `@deepseek-ai/schemastery@3.21.1-alpha.1`. The repository lockfile
+resolves `@deepseek-ai/cosmokit@1.11.1-alpha.1` and `@standard-schema/spec@1.1.0`.
+Desktop uses the shared Web client. Package contents and files/network capabilities
+retain the same scope as `3.5.2`.
+
+`3.5.3` 适配 DSH `0.4.1-alpha.1` Web / Desktop，13 个 DSH peer 和相应开发依赖
+精确锁定为该版本。包内文件白名单、只读壁纸路由、设置和会话标题写入边界不变。
+
 ## 3.5.2 release / 3.5.2 版本说明
 
 `3.5.2` retains the DSH `0.4.0-rc.1` compatibility target, runtime dependencies,

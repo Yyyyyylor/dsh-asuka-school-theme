@@ -15,6 +15,7 @@ Three school-day scenes pair time-based wallpapers with liquid-glass surfaces.
 
 | Theme-Asuka | DSH | Cordis | Node.js for DSH npm CLI |
 | --- | --- | --- | --- |
+| `3.5.3` | `0.4.1-alpha.1` Web / Desktop | `4.3.1-alpha.1` | `^24.22.3` or `>=26.13.1` |
 | `3.5.2`, `3.5.1` (published) | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` or `>=26.13.1` |
 | `3.5.0` (published) | `0.4.0-alpha.1` Web | `4.2.2-alpha.3` | `^24.22.3` or `>=26.13.1` |
 | `3.4.1` (published) | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` or `>=26.13.1` |
@@ -30,27 +31,27 @@ runtime. See the
 
 ### Recommended — npm (Web or Desktop)
 
-- **Web UI:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.2`.
+- **Web UI:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.3`.
 - **Web CLI:** Run on the DSH host:
 
   ```bash
-  dsh plugin --profile web add dsh-asuka-school-theme@3.5.2
+  dsh plugin --profile web add dsh-asuka-school-theme@3.5.3
   ```
 
-- **Desktop:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.2`.
+- **Desktop:** Open **Plugins → Add plugin** and enter `dsh-asuka-school-theme@3.5.3`.
   Alternatively, launch Desktop once to initialize its profile, fully quit it,
-  then run the **Desktop-provided** `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.2`
+  then run the **Desktop-provided** `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.3`
   and reopen Desktop. The npm-installed `dsh` cannot manage the Desktop profile.
 
 Check the [npm package](https://www.npmjs.com/package/dsh-asuka-school-theme)
-and pin the matching version: `@3.5.2` for DSH `0.4.0-rc.1`,
+and pin the matching version: `@3.5.3` for DSH `0.4.1-alpha.1`, `@3.5.2` for `0.4.0-rc.1`,
 `@3.5.0` for `0.4.0-alpha.1`, `@3.4.1` for `0.3.0-rc.4`,
 `@3.4.0` for `0.3.0-rc.2`,
 `@3.3.1` for `0.2.2-rc.5`, or `@3.3.0` for `0.2.1-rc.2`.
 
 ### Alternatives
 
-Build from the `0.4.0-rc.1`-compatible checkout:
+Build from the `0.4.1-alpha.1`-compatible checkout:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -58,7 +59,7 @@ pnpm build
 npm pack
 ```
 
-The resulting `dsh-asuka-school-theme-3.5.2.tgz` can be supplied as an absolute
+The resulting `dsh-asuka-school-theme-3.5.3.tgz` can be supplied as an absolute
 path to the relevant Plugins UI or profile-specific CLI above. Matching
 [GitHub Release archives](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
 or fixed source tags (`github:Yyyyyylor/dsh-asuka-school-theme#<tag>`, requires Git)
@@ -95,7 +96,7 @@ are also accepted as package specifiers.
 
 ## Privacy and assets
 
-The current source pins Schemastery `3.21.0` for Host validation. It serves three
+The current source pins Schemastery `3.21.1-alpha.1` for Host validation. It serves three
 bundled wallpapers through DSH and uses no credentials, telemetry, or postinstall
 scripts. See the [artwork license](assets/LICENSE.md), [asset notes](docs/ASSETS.md),
 and [Store review](STORE-REVIEW.md).

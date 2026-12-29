@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { checkPack } from '../../../scripts/check-pack.mjs'
 import { localModel } from './model.mjs'
 
-const versions = { '@deepseek-ai/dsh': '0.4.0-rc.1', 'playwright-core': '1.66.1' }
+const versions = { '@deepseek-ai/dsh': '0.4.1-alpha.1', 'playwright-core': '1.66.1' }
 
 async function tools(root) {
   const dir = process.env.ASUKA_E2E_TOOLS ? resolve(process.env.ASUKA_E2E_TOOLS) : join(root, 'tools')

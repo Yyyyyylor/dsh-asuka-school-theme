@@ -25,6 +25,7 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-composer-c
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
+  corner-shape: inherit;
   box-shadow: 0 8px 20px -8px var(--asuka-glass-shadow);
 }
 body[data-asuka-school-theme] [data-menu-material='translucent'] {

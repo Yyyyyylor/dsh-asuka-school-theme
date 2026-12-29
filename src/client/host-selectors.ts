@@ -1,4 +1,4 @@
-// DSH 0.4.0-rc.1 Web / Desktop. Keep structural and CSS-module dependencies
+// DSH 0.4.1-alpha.1 Web / Desktop. Keep structural and CSS-module dependencies
 // shared by host interaction, geometry sampling and CSS in one place.
 export const RIGHTBAR_COLUMN = '[data-rightbar-col]'
 export const RIGHTBAR_FRAME = `div:has(> ${RIGHTBAR_COLUMN})`

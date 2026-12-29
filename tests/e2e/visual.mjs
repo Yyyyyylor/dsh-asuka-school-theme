@@ -40,17 +40,33 @@ export async function visual(page, workspace, dir, errors) {
 
   // A broken image must leave the last decoded layer in place after both attempts.
   const broken = '**/asuka-school/assets/asuka-after-class.webp*'
+  const writeGate = Promise.withResolvers()
+  const mutation = '**/api/settings/mutate'
+  const holdWrite = async route => {
+    if (route.request().postData()?.includes('asuka-school-theme')) await writeGate.promise
+    await route.continue()
+  }
   let attempts = 0
-  await page.route(broken, route => {
+  const sendBroken = route => {
     attempts++
     return route.fulfill({ contentType: 'image/webp', body: 'invalid' })
-  })
-  await cards.first().click()
-  await page.waitForFunction(() => window.glassProbe().events.filter(([, event]) => event === 'image error').length === 2)
-  await wallpaper(page, 'noon')
-  await page.unroute(broken)
-  await cards.first().click()
-  await wallpaper(page, 'morning')
+  }
+  // A real write may refresh the client. Check recovery on the same wallpaper
+  // layers while the first save is in flight, then let both writes complete.
+  await page.route(mutation, holdWrite)
+  await page.route(broken, sendBroken)
+  try {
+    await cards.first().click()
+    await page.waitForFunction(() => window.glassProbe().events.filter(([, event]) => event === 'image error').length >= 2)
+    await wallpaper(page, 'noon')
+    await page.unroute(broken, sendBroken)
+    await cards.first().click()
+    await wallpaper(page, 'morning')
+  } finally {
+    writeGate.resolve()
+    await page.unroute(broken, sendBroken)
+    await page.unroute(mutation, holdWrite)
+  }
   assert.equal(attempts, 2)
 
   for (const [mode, index] of [['light', 1], ['dark', 2]]) {

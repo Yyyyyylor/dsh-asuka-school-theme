@@ -82,6 +82,9 @@ describe('wallpaper compositing styles', () => {
     expect(slide).toContain("transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out), visibility 0s")
     expect(slide).toMatch(/@starting-style[^}]*data-sidebar-right-opening[^}]*left: var\(--dsh-sidebar-width\)/)
     expect(slide).not.toContain("[data-dockkit-host='float']")
+    const narrowPanel = ASUKA_STYLES.split("[data-asuka-narrow-rightbar='push'] [data-sidebar-right-panel] {")[1]?.split('}')[0]
+    expect(narrowPanel).toContain('--dsh-sidebar-right-panel-width:')
+    expect(narrowPanel).not.toContain('--dsh-sidebar-width:')
   })
   it('raises global pages and the session aside without clipping native popovers or moving scroll roots', () => {
     for (const selector of ['[data-global-panel]', 'aside[data-session-panel]']) {
@@ -229,7 +232,10 @@ describe('wallpaper compositing styles', () => {
     expect(ASUKA_STYLES).toContain('--asuka-composer-glass-surface: color-mix(in srgb, var(--asuka-glass-surface-strong) 72%, transparent);')
     expect(ASUKA_STYLES).toContain("[role='menu']:not([data-menu-material], [data-menu-material] *)")
     expect(ASUKA_STYLES).toContain("[role='listbox']:not([data-menu-material], [data-menu-material] *)")
-    expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme] [data-composer-card] {\n  background-color: var(--asuka-composer-glass-surface);")
+    const composer = ASUKA_STYLES.split("body[data-asuka-school-theme] [data-composer-card] {")[1]?.split('}')[0]
+    expect(composer).toContain('background-color: var(--asuka-composer-glass-surface);')
+    expect(composer).toContain('border-radius: calc(var(--dsw-radius-panel) / var(--dsw-corner-radius-scale, 1));')
+    expect(composer).toContain('corner-shape: round;')
     expect(ASUKA_STYLES).toMatch(/\[data-composer-card\] \{[^}]*backdrop-filter: none;/)
     expect(ASUKA_STYLES).toMatch(/\[data-composer-card\]::before \{[^}]*pointer-events: none;[^}]*backdrop-filter: blur\(var\(--asuka-glass-blur\)\)/)
     expect(ASUKA_STYLES).toContain("body[data-asuka-school-theme] [data-phase='active'] [data-composer-seat] {\n  background: transparent;")

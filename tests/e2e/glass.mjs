@@ -34,22 +34,36 @@ export async function glass(page, dir, stress) {
   const baseline = await state(page)
   assert.equal(baseline.listeners, 6)
   assert.ok(baseline.observers > 0)
-  // Separate renderer churn from the Host's configuration reloads. Hold
-  // the first write during stress; let the real controller coalesce the rest.
-  const gate = Promise.withResolvers()
-  let held = false
-  if (stress) await page.route(mutation, async route => {
-    held = true
-    await gate.promise
-    await route.continue()
-  }, { times: 1 })
-  try {
-    await exercise(page, select, baseline, stress)
-    if (stress) assert.ok(held, 'Expected a pending settings write during stress')
-    await appendFile(join(dir, 'cycles.json'), JSON.stringify(await state(page)))
-  } finally {
-    gate.resolve()
+  const batch = async run => {
+    if (!stress) return run()
+    // Isolate renderer churn from Host refreshes, keeping each held request
+    // shorter than DSH's transport timeout even under software rendering.
+    const gate = Promise.withResolvers()
+    let released
+    const hold = route => {
+      released = gate.promise.then(() => route.continue())
+      return released
+    }
+    await page.route(mutation, hold, { times: 1 })
+    try {
+      await run()
+      assert.ok(released, 'Expected a pending settings write during stress')
+    } finally {
+      gate.resolve()
+      await released
+      await page.unroute(mutation, hold)
+    }
+    await page.getByText('Waiting for DSH to save your changes…').waitFor({ state: 'hidden' })
+    await ready(page)
   }
+  for (let i = 0; i < (stress ? 5 : 1); i++) {
+    await batch(() => cycles(page, select, baseline, stress ? 10 : 2))
+  }
+  console.log('Theme cycles:', stress ? 50 : 2)
+  for (let i = 0; i < (stress ? 10 : 1); i++) await loseAndRestore(page)
+  console.log('Context recoveries:', stress ? 10 : 1)
+  await batch(() => exercise(page, select, stress))
+  await appendFile(join(dir, 'cycles.json'), JSON.stringify(await state(page)))
   if (!stress) return
 
   // The next distinct write follows the final coalesced scene in the queue.
@@ -72,8 +86,8 @@ export async function glass(page, dir, stress) {
   console.log('Uncached page loads: 30')
 }
 
-async function exercise(page, select, baseline, stress) {
-  for (let i = 0; i < (stress ? 50 : 2); i++) {
+async function cycles(page, select, baseline, count) {
+  for (let i = 0; i < count; i++) {
     await select(3)
     await off(page)
     const disabled = await state(page)
@@ -83,10 +97,9 @@ async function exercise(page, select, baseline, stress) {
     const active = await state(page)
     assert.deepEqual([active.listeners, active.observers, active.canvases], [6, baseline.observers, 1])
   }
-  console.log('Theme cycles:', stress ? 50 : 2)
-  for (let i = 0; i < (stress ? 10 : 1); i++) await loseAndRestore(page)
-  console.log('Context recoveries:', stress ? 10 : 1)
+}
 
+async function exercise(page, select, stress) {
   // A hidden tab should defer a lost renderer's first draw until visibility returns.
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: true })

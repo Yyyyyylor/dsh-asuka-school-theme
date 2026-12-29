@@ -31,10 +31,10 @@ function readAsset(url: string): Promise<{ status: number | undefined, type: str
   })
 }
 
-describe('DSH 0.4.0-rc.1 contracts', () => {
+describe('DSH 0.4.1-alpha.1 contracts', () => {
   it('keeps the compatibility declaration and the host-provided package versions aligned', async () => {
     const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
-    const target = '0.4.0-rc.1'
+    const target = '0.4.1-alpha.1'
     const dshPeers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
     expect(manifest.dsh.compatibility.dshReleases).toEqual({ [target]: 'compatible' })
     expect(manifest.engines).not.toHaveProperty('dsh')
@@ -44,9 +44,9 @@ describe('DSH 0.4.0-rc.1 contracts', () => {
       expect(manifest.devDependencies[name], name).toBe(target)
       expect(manifest.peerDependenciesMeta[name].optional, name).toBe(true)
     }
-    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.3.0')
-    expect(manifest.devDependencies['@deepseek-ai/cordis']).toBe('4.3.0')
-    expect(manifest.dependencies['@deepseek-ai/schemastery']).toBe('3.21.0')
+    expect(manifest.peerDependencies['@deepseek-ai/cordis']).toBe('~4.3.1-alpha.1')
+    expect(manifest.devDependencies['@deepseek-ai/cordis']).toBe('4.3.1-alpha.1')
+    expect(manifest.dependencies['@deepseek-ai/schemastery']).toBe('3.21.1-alpha.1')
     expect(manifest.devDependencies.react).toBe('19.3.1')
     expect(manifest.devDependencies['@types/react']).toBe('~19.3.1')
   })
@@ -69,15 +69,26 @@ describe('DSH 0.4.0-rc.1 contracts', () => {
       await server.await()
       theme = ctx.plugin(plugin)
       await theme.await()
+      expect(theme.isReady).toBe(true)
       expect(policies).toEqual(new Set([{ auto: false }]))
       const url = `http://127.0.0.1:${ctx.webServer.port}/asuka-school/assets/asuka-noon.webp`
       const response = await readAsset(url)
       expect(response.status).toBe(200)
       expect(response.type).toBe('image/webp')
       expect(response.bytes).toBeGreaterThan(1024)
+      await theme.restart()
+      expect(theme.isReady).toBe(true)
+      expect(policies.size).toBe(1)
+      expect(await readAsset(url)).toEqual(response)
       await theme.dispose()
+      expect(theme.isReady).toBe(false)
       expect(policies.size).toBe(0)
       expect((await readAsset(url)).status).toBe(404)
+      theme = ctx.plugin(plugin)
+      await theme.await()
+      expect(theme.isReady).toBe(true)
+      expect(policies.size).toBe(1)
+      expect(await readAsset(url)).toEqual(response)
     } finally {
       await theme?.dispose()
       await server.dispose()

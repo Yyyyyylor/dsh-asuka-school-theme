@@ -79,11 +79,11 @@ function pageRow(kind: string, top: number, height: number) {
   return row
 }
 
-function makeHarness() {
+function makeHarness(kind = 'sidebar') {
   const body = new FakeElement('body')
   body.setAttribute('data-asuka-school-theme', 'light')
   body.dataset.asukaSchoolDetails = 'true'
-  const element = new FakeElement('sidebar')
+  const element = new FakeElement(kind)
   const documentListeners = new Map<string, EventListener[]>()
   const viewListeners = new Map<string, EventListener[]>()
   let nextFrame = 1
@@ -119,7 +119,7 @@ function makeHarness() {
     innerHeight: 800,
     devicePixelRatio: 1,
     performance: { now: () => 0 },
-    getComputedStyle: () => ({ borderTopLeftRadius: '16px', transitionDuration: '0.56s' }),
+    getComputedStyle: () => ({ borderTopLeftRadius: '16px', transitionDuration: '0.56s', visibility: 'visible' }),
     matchMedia: () => ({ matches: false, addEventListener: (_name: string, listener: EventListener) => mediaListeners.push(listener), removeEventListener: () => {} }),
     requestAnimationFrame: (callback: FrameRequestCallback) => { const id = nextFrame++; frames.set(id, callback); return id },
     cancelAnimationFrame: (id: number) => { frames.delete(id) },
@@ -803,6 +803,25 @@ describe('demand-driven WebGL scheduler', () => {
     expect(surfaces).toHaveLength(1)
     expect(surfaces[0].clip.width).toBe(400)
     expect(pane.getAttribute('data-asuka-liquid-surface')).toBe('webgl')
+    dispose()
+  })
+
+  it('stops drawing a closing pane when native visibility hides it inside panel padding', () => {
+    visualState()
+    const h = makeHarness('rightbar')
+    const style = vi.spyOn(h.root.defaultView!, 'getComputedStyle')
+    const dispose = installLiquidGlass(h.root)
+    h.flush()
+    expect(h.element.getAttribute('data-asuka-liquid-surface')).toBe('webgl')
+    const dockCell = Object.assign(new FakeElement('dock cell'), { getAnimations: () => [] })
+    h.body.dispatch('transitionrun', { target: dockCell, propertyName: 'left' })
+    h.flush()
+    expect(render.mock.lastCall![0].surfaces).toHaveLength(1)
+    style.mockReturnValue({ visibility: 'hidden' } as CSSStyleDeclaration)
+    h.body.dispatch('transitionend', { target: dockCell, propertyName: 'left' })
+    h.flush()
+    expect(render.mock.lastCall![0].surfaces).toHaveLength(0)
+    expect(h.element.hasAttribute('data-asuka-liquid-surface')).toBe(false)
     dispose()
   })
 

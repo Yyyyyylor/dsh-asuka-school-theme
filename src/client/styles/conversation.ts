@@ -8,6 +8,11 @@ body[data-asuka-school-theme] [data-chat-flow] > [data-slot='conversation.chat.f
   position: relative;
   z-index: 2;
 }
+/* DSH paints the quote rail with a separate alias. Pair it with the readable
+   secondary ink of the local glass palette rather than the native gray rail. */
+body[data-asuka-school-theme] [data-chat-flow] blockquote {
+  --dsw-alias-markdown-quote-bar: color-mix(in srgb, var(--dsw-alias-label-secondary) 70%, transparent);
+}
 /* Paint inside the moving transcript, independently of the viewport renderer.
    A filtered sibling paint layer leaves code and popovers outside its backdrop root. */
 body[data-asuka-school-theme] :is(${USER_BUBBLE}, [data-chat-flow-kind]:is(

@@ -1,4 +1,4 @@
-import { CONTRIBUTED_HEADING, PLUGINS_BAR, PLUGINS_MOBILE_BAR, PLUGINS_SEARCH_HEADER, PLUGINS_WORKSPACE, TASK_HEADING } from '../host-selectors.js'
+import { CONTRIBUTED_HEADING, PAGE_HEADING, PAGE_SCROLL, PLUGINS_BAR, PLUGINS_MOBILE_BAR, PLUGINS_SEARCH_HEADER, PLUGINS_WORKSPACE, TASK_HEADING } from '../host-selectors.js'
 
 export const PAGES_STYLES: string = String.raw`
 /* Plugins and Automation render in the flex mainPanel, not in
@@ -11,6 +11,10 @@ body[data-asuka-school-theme] [data-global-panel] {
   border-radius: var(--asuka-floating-radius);
   box-shadow: inset 0 0 0 1px var(--asuka-glass-edge), 0 4px 16px var(--asuka-glass-shadow);
 }
+body[data-asuka-school-theme] :is([data-global-panel], ${PAGE_HEADING}, ${PAGE_SCROLL}),
+body[data-asuka-school-theme] [data-global-panel] :is([data-plugin-panel], [data-testid='task-manager-page']) {
+  corner-shape: round;
+}
 body[data-asuka-school-theme] [data-global-panel]::before {
   content: '';
   position: absolute;
@@ -18,6 +22,7 @@ body[data-asuka-school-theme] [data-global-panel]::before {
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
+  corner-shape: inherit;
   background: var(--asuka-glass-sheen), color-mix(in srgb, var(--asuka-settings-glass-fallback) 80%, transparent);
   backdrop-filter: blur(38px) saturate(1.12);
 }
@@ -42,6 +47,7 @@ body[data-asuka-school-theme] ${PLUGINS_BAR}::before {
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
+  corner-shape: inherit;
   background: var(--asuka-glass-sheen), var(--asuka-settings-glass-fallback);
   backdrop-filter: blur(38px);
 }

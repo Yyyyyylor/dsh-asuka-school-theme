@@ -2,6 +2,8 @@ import { createServer } from 'node:http'
 
 const text = [
   '## Local transcript\n',
+  'Read the `localValue` inline.',
+  '\n> Local quote.\n',
   '```typescript',
   ...Array.from({ length: 32 }, (_, i) =>
     `const sample${i} = colors.map(color => color.name + " — this long line checks horizontal scrolling without moving the language banner or the copy button in a narrow viewport")`),

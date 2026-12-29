@@ -35,7 +35,7 @@ pnpm test:e2e
 ```
 
 每次运行在 `/tmp/opencode/` 创建独立目录，打包并验证插件，用独立的 `DSH_HOME`
-安装到 Web profile。默认通过 pnpm 在临时目录安装 `@deepseek-ai/dsh@0.4.0-rc.1`
+安装到 Web profile。默认通过 pnpm 在临时目录安装 `@deepseek-ai/dsh@0.4.1-alpha.1`
 和 `playwright-core@1.66.1`。可将 `ASUKA_E2E_TOOLS` 指向已安装这两个精确版本的
 目录（包含 `node_modules`），版本不一致会报错。工具和插件依赖解析可能需要访问
 npm。测试通过回环地址启动宿主与固定回复服务，使用临时工作区和测试密钥。
@@ -45,13 +45,14 @@ npm。测试通过回环地址启动宿主与固定回复服务，使用临时�
 
 - `test:e2e:visual` 验证五个宿主视图、设置的延迟/失败/重置、损坏壁纸重试与回退、
   透明度和模糊、两种减少动画偏好、六种明暗与壁纸组合、加号菜单、标题编辑、
-  代码块水平滚动和窄窗右栏。组合输入使用浏览器合成事件，断网使用 Playwright 模拟。
+  行内代码与引用样式、代码块水平滚动和窄窗右栏。组合输入使用浏览器合成事件，
+  断网使用 Playwright 模拟。
 - `test:e2e:glass` 先用禁用 WebGL 的独立 Chrome 验证 CSS 回退。随后用
   SwiftShader 在减少动画模式下连续启停 50 次、用 `WEBGL_lose_context`
   丢失和恢复上下文 10 次、模拟页面隐藏和恢复、快速选择 100 次场景。
-  压测期间拦住一次设置请求，使用控制器的即时预览和队列合并，避免大量宿主配置
-  写入触发客户端重载。释放请求并确认后续写入成功后，在同一浏览器内禁用网络缓存，
-  重载页面 30 次并检查首帧和最终壁纸。
+  每批压测暂缓一次设置请求，用控制器的即时预览和队列合并减少宿主配置写入，
+  批次结束即释放请求。确认后续写入成功后，在同一浏览器内禁用网络缓存，重载页面
+  30 次并检查首帧和最终壁纸。
 - `test:e2e` 运行完整视觉交互和缩短的玻璃测试（2 次启停、1 次恢复、10 次切换），
   使用真实设置写入，适合日常回归。长循环和 30 次重载仅在专项压测执行。
 
@@ -72,3 +73,13 @@ npm。测试通过回环地址启动宿主与固定回复服务，使用临时�
 代码块语言栏及复制按钮、输入框、窄窗分栏和右栏边缘。时间戳、光标和动态高光
 可能造成像素差异。失败时查看 `*-failure.png` 和对应跟踪文件。
 Headless Chrome 使用 SwiftShader，无法验证 Desktop 前台合成性能或实体输入法。
+
+## 隔离 DSH Desktop
+
+使用构建并核对过的归档与匹配版本的官方 Desktop。分别隔离 `HOME`、XDG
+配置/缓存/数据/运行目录、`TMPDIR`、`DSH_HOME`、`DSH_DESKTOP_USER_DATA_DIR`
+和 Electron `--user-data-dir`。先启动一次并完全退出，再使用 Desktop 自带的
+`dsh plugin --profile desktop add` 安装该归档。重启后从 `dsh-app://app/`
+检查三条壁纸路由、Settings、Session 和 Theme Off。保留 `webSecurity`。
+Linux 可使用 Xvfb/Openbox 检查窗口拖拽、标题栏按钮、侧栏与窗口缩放；这不替代
+macOS/Windows 原生窗口或物理 GPU 实测。

@@ -15,6 +15,7 @@
 
 | Theme-Asuka | DSH | Cordis | npm 版 DSH CLI 的 Node.js 要求 |
 | --- | --- | --- | --- |
+| `3.5.3` | `0.4.1-alpha.1` Web / Desktop | `4.3.1-alpha.1` | `^24.22.3` 或 `>=26.13.1` |
 | `3.5.2`、`3.5.1`（已发布） | `0.4.0-rc.1` Web / Desktop | `4.3.0` | `^24.22.3` 或 `>=26.13.1` |
 | `3.5.0`（已发布） | `0.4.0-alpha.1` Web | `4.2.2-alpha.3` | `^24.22.3` 或 `>=26.13.1` |
 | `3.4.1`（已发布） | `0.3.0-rc.4` | `4.2.1` | `^24.22.3` 或 `>=26.13.1` |
@@ -29,26 +30,26 @@ Web 的目标平台为 Ubuntu / WSL2 Ubuntu，使用 Chrome；Desktop 使用 DSH
 
 ### 首推 — npm（Web 或 Desktop）
 
-- **Web 界面：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.2`。
+- **Web 界面：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.3`。
 - **Web CLI：** 在 DSH 主机上运行：
 
   ```bash
-  dsh plugin --profile web add dsh-asuka-school-theme@3.5.2
+  dsh plugin --profile web add dsh-asuka-school-theme@3.5.3
   ```
 
-- **Desktop：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.2`。也可先启动
+- **Desktop：** 打开 **插件 → 添加插件**，输入 `dsh-asuka-school-theme@3.5.3`。也可先启动
   Desktop 初始化 profile，完全退出应用后，用 **Desktop 自带的**命令运行
-  `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.2`，然后重新打开 Desktop。
+  `dsh plugin --profile desktop add dsh-asuka-school-theme@3.5.3`，然后重新打开 Desktop。
   npm 版 `dsh` 无法管理 Desktop profile。
 
 可在 [npm 包页面](https://www.npmjs.com/package/dsh-asuka-school-theme)查看版本。
-请固定匹配版本：DSH `0.4.0-rc.1` 用 `@3.5.2`，`0.4.0-alpha.1` 用 `@3.5.0`，`0.3.0-rc.4` 用 `@3.4.1`，
+请固定匹配版本：DSH `0.4.1-alpha.1` 用 `@3.5.3`，`0.4.0-rc.1` 用 `@3.5.2`，`0.4.0-alpha.1` 用 `@3.5.0`，`0.3.0-rc.4` 用 `@3.4.1`，
 `0.3.0-rc.2` 用 `@3.4.0`，
 `0.2.2-rc.5` 用 `@3.3.1`，`0.2.1-rc.2` 用 `@3.3.0`。
 
 ### 备选方式
 
-在适配 `0.4.0-rc.1` 的源码目录中运行：
+在适配 `0.4.1-alpha.1` 的源码目录中运行：
 
 ```bash
 pnpm install --frozen-lockfile
@@ -56,7 +57,7 @@ pnpm build
 npm pack
 ```
 
-生成的 `dsh-asuka-school-theme-3.5.2.tgz` 可使用绝对路径，传给上述对应的插件界面或 profile CLI。
+生成的 `dsh-asuka-school-theme-3.5.3.tgz` 可使用绝对路径，传给上述对应的插件界面或 profile CLI。
 也可使用匹配的 [GitHub Release 归档](https://github.com/Yyyyyylor/dsh-asuka-school-theme/releases)
 或固定源码标签（`github:Yyyyyylor/dsh-asuka-school-theme#<tag>`，主机需要 Git）。
 
@@ -83,7 +84,7 @@ npm pack
 
 ## 隐私与资源
 
-当前源码使用 Schemastery `3.21.0` 验证宿主配置，通过 DSH 提供三张内置壁纸，
+当前源码使用 Schemastery `3.21.1-alpha.1` 验证宿主配置，通过 DSH 提供三张内置壁纸，
 不使用凭据、遥测或 postinstall 脚本。
 详见[壁纸授权](assets/LICENSE.md)、[资源说明](docs/ASSETS.md)及[商店审查说明](STORE-REVIEW.md)。
 

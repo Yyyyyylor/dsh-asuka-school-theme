@@ -1,12 +1,60 @@
 # Compatibility
 
-Versions `3.5.2` and `3.5.1` target DSH `0.4.0-rc.1` Web and Desktop with Cordis
-`4.3.0` and Schemastery `3.21.0`; npm `3.5.0` targets DSH Web
-`0.4.0-alpha.1`. The npm CLI requires
+Version `3.5.3` targets DSH `0.4.1-alpha.1` Web and Desktop with Cordis
+`4.3.1-alpha.1` and Schemastery `3.21.1-alpha.1`. Versions `3.5.2` and `3.5.1`
+target `0.4.0-rc.1`; npm `3.5.0` targets DSH Web `0.4.0-alpha.1`. The npm CLI requires
 Node.js `^24.22.3 || >=26.13.1`, the shared frontend uses React `19.3.1`, and
 the workspace uses pnpm `11.19.0`. Published `3.4.1` targets DSH `0.3.0-rc.4`,
 `3.4.0` targets `0.3.0-rc.2`,
 `3.3.1` targets `0.2.2-rc.5`, and `3.3.0` targets `0.2.1-rc.2`.
+
+## DSH 0.4.1-alpha.1 adaptation (2026-12-30, 3.5.3)
+
+The target npm packages and upstream tag `dsh-v0.4.1-alpha.1`
+(`c66d0951286d8351e85186dc50d660ae2703ba4c`) retain the lazy-CJS loader,
+eight Client package injections, four service injections, three additive
+slots, and the Session rename API. The 13 DSH peers and matching development
+dependencies pin `0.4.1-alpha.1`; the Cordis peer is `~4.3.1-alpha.1`.
+
+- The DSH settings service checks Cordis fiber readiness through `isReady`.
+  The plugin still registers its settings policy and wallpaper routes as
+  scoped effects; the Host contract test now checks restart and reinstall.
+  The entry ID and volatile Config fields retain their persisted names.
+- The native rightbar now uses one cell width for a single pane and the full
+  panel width for a split. The narrow adapter sets the actual panel width
+  and leaves the slide-distance choice to DSH. WebGL still tracks dock
+  cells in layout coordinates and stops painting when DSH hides them.
+- DSH uses scaled superellipse radii where supported. Asuka uses circular
+  corners on the glass surfaces whose rims are painted with circular
+  distances in the shader. The composer cancels DSH's radius scale on that
+  surface; native controls continue to use the host geometry.
+
+**Local verification (Ubuntu 24.04):**
+
+- **Automated:** Node `24.22.3` and pnpm `11.19.0` passed frozen install, build,
+  171 tests, type/asset/contrast/package checks, and the real 104-file archive
+  check. Full and production-only audits found no known vulnerabilities in the
+  repository graph.
+- **Isolated Web Host:** The target CLI installed the archive and served all
+  three wallpapers. A legacy `settings.yaml` migrated to the active profile
+  patch; the Night scene, opacity and blur survived a full Host restart.
+- **Headless Chrome 158 / SwiftShader:** Covered the six light/dark wallpaper
+  combinations at 100%, wallpaper failure and retry, Settings, both
+  reduced-motion preferences, narrow/fullscreen layouts, mid-slide samples,
+  tab drag and drop, and Session reservation. A loopback model exercised the
+  composer queue, queued message editing and model retry. Title composition
+  was tested with synthetic IME events. The glass suite passed 50 Off/On
+  cycles, 10 WebGL context recoveries, 100 rapid scene choices, CSS fallback,
+  and 30 uncached reloads. The WebGL engine marker appeared 1.082–1.804 s
+  after navigation (median 1.160 s in this software-rendered run).
+- **Official Linux x64 Desktop AppImage (extracted, Electron `44.11.5`):**
+  Installed the same archive into a separate Desktop profile using the bundled
+  CLI. `dsh-app://app/` returned the same wallpaper bytes and route headers.
+  Under Xvfb/Openbox, X11 input moved the window using its caption and exercised
+  the Application menu, minimize and maximize/restore controls. Rightbar
+  push/fullscreen, Session dock and overlay, Settings, title editing, and
+  Theme Off passed. These runs do not cover macOS or Windows native chrome,
+  physical IME, or foreground hardware GPU performance.
 
 ## 3.5.2 client maintenance — DSH 0.4.0-rc.1
 

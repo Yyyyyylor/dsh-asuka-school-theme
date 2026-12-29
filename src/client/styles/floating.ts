@@ -10,6 +10,7 @@ body[data-asuka-school-theme] :is(
   box-sizing: border-box;
   border: 1px solid var(--asuka-glass-edge);
   border-radius: var(--asuka-floating-radius);
+  corner-shape: round;
   color: var(--dsw-alias-label-primary);
   background: transparent;
   -webkit-backdrop-filter: none;
@@ -29,6 +30,7 @@ body[data-asuka-school-theme] :is(
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  corner-shape: inherit;
   pointer-events: none;
   background-color: var(--asuka-floating-surface);
   background-image: var(--asuka-glass-sheen);
@@ -80,6 +82,8 @@ body[data-asuka-school-theme][data-asuka-liquid-engine='webgl'] [data-phase='act
   }
   body[data-asuka-school-theme] header:has(> [data-conversation-header-leading]) {
     padding-inline: 10px 20px;
+    /* DSH subtracts 20px of header padding when it reserves caption controls. */
+    padding-inline-start: clamp(10px, var(--dsh-frame-leading-clearance, 0px), 20px);
   }
 }
 body[data-asuka-school-theme] [data-composer-card] button[class*='_add'] {

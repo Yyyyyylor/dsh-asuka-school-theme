@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { checkHostDom } from '../../scripts/check-host-dom.mjs'
+import { ACTIVE_COMPOSER } from '../../src/client/host-selectors.ts'
 import { button } from './fixtures/browser.mjs'
 
 export async function conversation(page, capture) {
@@ -11,6 +12,26 @@ export async function conversation(page, capture) {
   await block.waitFor()
   await page.getByText('End of fixture.', { exact: true }).first().waitFor()
   await checkHostDom(page, 'conversation')
+  const code = page.locator('code').filter({ hasText: /^localValue$/ }).first()
+  await code.waitFor()
+  const markdown = await code.evaluate((el, composerSelector) => {
+    const quote = el.closest('[data-chat-flow]').querySelector('blockquote')
+    const composer = document.querySelector(composerSelector)
+    const shape = node => getComputedStyle(node).getPropertyValue('corner-shape')
+    return {
+      inlineFill: getComputedStyle(el).backgroundColor,
+      quoteRail: getComputedStyle(quote, '::before').backgroundColor,
+      composerRadius: getComputedStyle(composer).borderTopLeftRadius,
+      shapes: CSS.supports('corner-shape: superellipse(1.5)') ? [shape(composer), shape(el)] : null,
+    }
+  }, ACTIVE_COMPOSER)
+  assert.notEqual(markdown.inlineFill, 'rgba(0, 0, 0, 0)')
+  assert.notEqual(markdown.quoteRail, 'rgba(0, 0, 0, 0)')
+  assert.equal(markdown.composerRadius, '20px')
+  if (markdown.shapes) {
+    assert.match(markdown.shapes[0], /^(round|superellipse\(1\))$/)
+    assert.equal(markdown.shapes[1], 'superellipse(1.5)')
+  }
   const trigger = page.locator('.asuka-session-title-trigger').first()
   const editor = page.locator('.asuka-session-title-input')
   await trigger.click()
@@ -72,6 +93,8 @@ export async function conversation(page, capture) {
   await page.locator('[data-asuka-narrow-rightbar]').waitFor({ state: 'detached' })
   await button(page, 'Collapse right sidebar').click()
   await page.locator('[data-sidebar-right-open]').waitFor({ state: 'detached' })
+  await page.locator('[data-sidebar-right-panel] [data-dockkit-pane][data-asuka-liquid-surface=webgl]')
+    .waitFor({ state: 'detached' })
   await page.context().setOffline(true)
   try {
     await trigger.click()

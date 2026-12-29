@@ -4,10 +4,10 @@
 
 ## 项目基线
 
-- 当前 `package.json` 版本为 `3.5.2`。
-- 当前源码的兼容基线为 DeepSeek Harness `0.4.0-rc.1`、Cordis `4.3.0`、Schemastery `3.21.0`、pnpm `11.19.0`。运行 npm 版 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
+- 当前 `package.json` 版本为 `3.5.3`。
+- 当前源码的兼容基线为 DeepSeek Harness `0.4.1-alpha.1`、Cordis `4.3.1-alpha.1`、Schemastery `3.21.1-alpha.1`、pnpm `11.19.0`。运行 npm 版 DSH CLI 需要 Node.js `^24.22.3 || >=26.13.1`。
 - 目标环境为 DSH Web 与使用同一客户端的 DSH Desktop。Web 主要目标平台为 Ubuntu / WSL2 Ubuntu；实测范围见 COMPATIBILITY。
-- 首推 npm：`3.5.2`、`3.5.1` 对应 DSH `0.4.0-rc.1`，`3.5.0` 对应 `0.4.0-alpha.1`，`3.4.1` 对应 `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
+- 首推 npm：`3.5.3` 对应 DSH `0.4.1-alpha.1`，`3.5.2`、`3.5.1` 对应 `0.4.0-rc.1`，`3.5.0` 对应 `0.4.0-alpha.1`，`3.4.1` 对应 `0.3.0-rc.4`，`3.4.0` 对应 `0.3.0-rc.2`，`3.3.1` 对应 `0.2.2-rc.5`，`3.3.0` 对应 `0.2.1-rc.2`。
 - 开始修改前先阅读 [项目索引](docs/README.md)，再按任务进入对应源码与专项文档。
 
 ## 仓库地图
@@ -23,6 +23,7 @@
 | `src/client/settings/` | 通用设置快捷行、完整设置页、范围控件草稿与共享视图 store。 |
 | `src/client/session-title/` | 会话标题编辑 UI 与 DSH Session rename 调用。 |
 | `src/client/styles.ts`、`src/client/styles/` | 插件自有全局样式、玻璃表面、宿主 DOM 适配及 reduced-motion 规则。 |
+| `src/client/host-selectors.ts` | DOM 测试、样式与运行时共用的宿主选择器。 |
 | `src/client/dock-motion.ts` | 关闭分栏时的外层尺寸过渡、原生 room 重测、取消与观察器清理。 |
 | `tests/` | Host/Client 契约、设置、控制器、壁纸、样式、标题编辑和资源路由回归。 |
 | `scripts/` | Client 打包及资源、对比度、发布包结构检查。 |

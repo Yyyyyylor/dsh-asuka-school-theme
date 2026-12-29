@@ -275,6 +275,9 @@ export function installLiquidGlass(root: Document = document): () => void {
       let opacity = 1
       let innerEdge: SurfaceGeometry['innerEdge'] = 0
       if (kind === 'rightbar') {
+        // A single cell can stop inside the panel's padding. Native visibility
+        // hides it at the end of the slide, but the canvas is outside the panel.
+        if (view.getComputedStyle(element).visibility !== 'visible') continue
         // TabLayout preserves DOM order when panes swap. Use the actual grid
         // placement, not first/last-child, to find the side facing track 2.
         const cell = element.closest<HTMLElement>('[data-dockkit-split] > :is([data-dockkit-host="dock"], [data-dockkit-empty])')

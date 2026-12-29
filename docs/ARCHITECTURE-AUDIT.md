@@ -48,7 +48,7 @@ The former client-runtime barrel is replaced by Cordis `Context`,
 `dsh-client-store`, `dsh-client-ui-settings/client`, and
 `dsh-api-session-controller/client`. Slot contracts remain in `dsh-client-ui-slots`;
 Session standard props are supplied by `dsh-client-ui-session/client`.
-Version `3.5.2` for DSH `0.4.0-rc.1` retains the Host settings and WebServer contracts,
+Version `3.5.3` for DSH `0.4.1-alpha.1` retains the Host settings and WebServer contracts,
 eight Client package injections, four service injections, three additive slots,
 and session rename. See [compatibility verification](COMPATIBILITY.md) for
 the isolated Host and browser results.
@@ -124,6 +124,8 @@ or Session layout is rewritten. Off/disposal restores owned markers, CSS variabl
 and button/tooltip labels and releases observers, the animation frame, click/key
 and composition listeners. Native tooltip nodes, positioning and focus stay owned
 by the host; the adapter restores only label values it still owns.
+The narrow adapter supplies the effective panel width; DSH decides whether
+the slide uses a cell-relative percentage or the split panel's full width.
 
 ## Appearance isolation
 

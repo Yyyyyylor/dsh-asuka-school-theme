@@ -109,5 +109,9 @@ pnpm check
 pnpm pack:check
 ```
 
+`pack:check` rejects missing or unexpected package files. After building,
+run `pnpm test:e2e` for isolated DSH Web checks on Linux with Chrome.
+See the [testing guide](docs/TESTING.md) for visual and WebGL stress runs.
+
 See the [project index](docs/README.md), [repository guide](AGENTS.md), and
 [compatibility notes](docs/COMPATIBILITY.md).

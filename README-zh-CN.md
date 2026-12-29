@@ -96,5 +96,9 @@ pnpm check
 pnpm pack:check
 ```
 
+`pack:check` 会拦截缺失或多余的包内文件。构建后可在安装了 Chrome 的 Linux
+上运行 `pnpm test:e2e`，通过隔离的 DSH Web 验证交互。视觉回归和 WebGL
+压力测试见[测试指南](docs/TESTING.md)。
+
 参见[项目索引](docs/README.md)、[仓库协作指南](AGENTS.md)和
 [兼容性说明](docs/COMPATIBILITY.md)。

@@ -13,10 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Release glass, composer menu, dock and rightbar hooks on Theme Off. Track frame-only resizes across the 768px breakpoint in both directions.
 - Coalesce fully superseded unsent settings edits, preserve atomic scene and reset operations, and show a status message after three seconds of pending saves.
 - Leave Enter, Escape and form submission to the IME during composition. Keep focus on the destination when a title edit is cancelled by blur.
+- Release partially initialized WebGL shaders and programs when compilation, allocation or linking fails.
 
 ### Changed
 
 - Share host selectors across CSS, geometry and interaction code and add a browser check for the DSH DOM contract.
+- Verify the npm file list against exact expected paths and publish the same checked tarball.
+- Add isolated DSH Web regression and WebGL stress tests. Split the client styles into ordered modules.
 
 ## [3.5.1] - 2026-12-27
 

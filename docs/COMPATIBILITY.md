@@ -42,6 +42,32 @@ timed out; the repeat and a separate Off → reload → On check passed. CSS
 fallback was checked with WebGL disabled. Composition events were simulated.
 Desktop, physical IME input and hardware GPU performance were not retested.
 
+### Package and rendering regression checks (2026-12-29, unreleased)
+
+The [isolated test suite](TESTING.md) uses the same DSH release, Node 24.22.3,
+Playwright Core 1.66.1 and Ubuntu Headless Chrome 158.0.8127.36. The 170 Vitest
+cases include invalid npm file lists and failures while compiling, allocating
+or linking the second WebGL program. The local package contained 104 files;
+the 16 new style modules account for 32 additional declaration and map files.
+Both assembled CSS strings matched their pre-split bytes. Across nine browser
+views the sampled computed styles matched, as did the six Settings PNGs and
+the new-session PNG in the comparison run. Code and narrow-panel captures
+had small pixel differences, with no observed layout change.
+
+With the first settings write held during the stress loop, Chrome completed
+50 Off/On cycles, 10 context recoveries, 100 rapid selections and 30 uncached
+document reloads. These were page loads within one browser. The first WebGL
+engine marker appeared 1.365–3.086 seconds after navigation (median 1.768 s)
+in the final stress sample. No 8-second WebGL timeout recurred. Two earlier runs with continuous
+Host writes encountered a client remount around 72 settings requests.
+One subsequent fresh browser reported 404s and a missing React JSX runtime
+chunk before the theme initialized. A session-service error also occurred
+when the disconnected test page stayed open during image comparison. The
+driver now compares images after closing the test page. These host boot and
+reload observations remain separate from the shader cleanup fix. The final
+short suite passed real writes, persistence errors, CSS fallback and all nine
+visual comparisons. Physical GPU and Desktop behavior remain unverified.
+
 ## DSH 0.4.0-rc.1 adaptation (2026-12-27, included in 3.5.1)
 
 The rc.1 npm packages and upstream tag `dsh-v0.4.0-rc.1`

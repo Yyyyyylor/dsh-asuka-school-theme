@@ -25,6 +25,12 @@ shadow while retaining the 1px border box and radius. A missing WebGL context,
 context loss or disabled wallpaper removes the marker and restores CSS frost.
 Theme Off releases the renderer, observers and event handlers and restores
 the native appearance. The bounded image cache remains available until unload.
+The renderer creates its three programs before attaching the canvas. Each
+program releases its temporary shaders even if fragment compilation or program
+allocation fails. On a link error it also deletes the incomplete program.
+Initialization failure releases previously linked programs and the quad buffer.
+The renderer keeps the CSS fallback until a successful frame. Browser-only
+diagnostics and context recovery checks are described in [TESTING.md](TESTING.md).
 
 The active-chat composer sits inside the sticky bottom seat of the conversation
 scrollport above live scrolling replies and code blocks. Because WebGL cannot

@@ -280,6 +280,31 @@ describe('WebGL surface geometry and shader contracts', () => {
     expect(glassHighlight(400, 200, 4, 100).strength).toBeCloseTo(0.527)
   })
 
+  it.each(['fragment', 'program', 'link'])('releases all partial allocations on a second %s failure', async failure => {
+    const { createLiquidGlassWebGL } = await vi.importActual<typeof import('../src/client/liquid-glass-webgl.js')>('../src/client/liquid-glass-webgl.js')
+    const gl = {
+      createBuffer: vi.fn(() => ({})), bindBuffer: vi.fn(), bufferData: vi.fn(), deleteBuffer: vi.fn(),
+      createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(), deleteShader: vi.fn(),
+      getShaderParameter: () => failure !== 'fragment' || gl.createShader.mock.calls.length !== 4, getShaderInfoLog: () => 'compile',
+      createProgram: vi.fn(() => failure === 'program' && gl.createProgram.mock.calls.length === 2 ? null : {}),
+      attachShader: vi.fn(), linkProgram: vi.fn(), deleteProgram: vi.fn(), getProgramInfoLog: () => 'link',
+      getProgramParameter: () => failure !== 'link' || gl.createProgram.mock.calls.length !== 2,
+      getAttribLocation: () => 0, getUniformLocation: () => null, isContextLost: () => false,
+    }
+    const root = {
+      defaultView: {}, body: { prepend: vi.fn() },
+      createElement: () => ({ style: {}, setAttribute: vi.fn(), getContext: () => gl }),
+    }
+    expect(createLiquidGlassWebGL(root as unknown as Document, vi.fn(), vi.fn())).toBeUndefined()
+    expect(root.body.prepend).not.toHaveBeenCalled()
+    expect(gl.deleteBuffer).toHaveBeenCalledOnce()
+    expect(gl.deleteShader).toHaveBeenCalledTimes(4)
+    expect(gl.deleteProgram).toHaveBeenCalledTimes(failure === 'link' ? 2 : 1)
+    for (const { value } of gl.createProgram.mock.results) {
+      if (value) expect(gl.deleteProgram.mock.calls.some(([handle]) => handle === value)).toBe(true)
+    }
+  })
+
   it('deletes only live WebGL handles when retiring a renderer after context restoration', async () => {
     const { createLiquidGlassWebGL } = await vi.importActual<typeof import('../src/client/liquid-glass-webgl.js')>('../src/client/liquid-glass-webgl.js')
     const gl = {

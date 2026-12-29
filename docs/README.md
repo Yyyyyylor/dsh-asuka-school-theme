@@ -44,15 +44,16 @@ Host 入口为 `src/index.ts`，Client 入口为 `src/client/index.ts`。两端�
 | 壁纸加载、预载与切换 | `src/shared/wallpapers.ts`、`src/client/wallpaper/runtime.ts` | `tests/wallpaper-runtime.test.ts`、`tests/asset-route.test.ts` |
 | 快捷行与完整设置页 | `src/client/settings/` | `tests/range-row.test.tsx` |
 | 会话标题编辑 | `src/client/session-title/` | `tests/session-title-editor.test.tsx`、`tests/session-title-rename.test.ts` |
-| 玻璃表面与宿主 DOM 样式 | `src/client/styles.ts` | `tests/styles.test.ts`，外加真实浏览器视觉回归 |
+| 玻璃表面与宿主 DOM 样式 | `src/client/styles.ts` 负责组合、注入与卸载；`src/client/styles/` 按界面区域维护规则 | `tests/styles.test.ts`、`pnpm test:e2e:visual` |
 | 圆角背景折射与高光 | `src/client/liquid-glass.ts`、`src/client/liquid-glass-webgl.ts`、`src/client/liquid-glass-shaders.ts`、`src/client/liquid-glass-surfaces.ts`、`src/client/wallpaper/optics-state.ts` | `tests/liquid-glass.test.ts`、`tests/wallpaper-runtime.test.ts`、`tests/styles.test.ts`，外加真实浏览器视觉回归 |
-| 打包与发布结构 | `scripts/build-client.mjs`、`scripts/check-package.mjs`、`tsdown.config.ts` | `pnpm build`、`pnpm check`、`pnpm pack:check` |
+| 打包与发布结构 | `scripts/build-client.mjs`、`scripts/check-package.mjs`、`scripts/check-pack.mjs`、`tsdown.config.ts` | `pnpm build`、`pnpm check`、`pnpm pack:check` |
 
 ## 专项文档
 
 | 文档 | 用途 | 何时阅读或更新 |
 | --- | --- | --- |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | DSH Web / Desktop 接口核对、分级实测和历史验证 | DSH/Cordis 升级、注入图或宿主接口变化时 |
+| [TESTING.md](TESTING.md) | 发布白名单、隔离浏览器回归、WebGL 压测和截图对照 | 调整构建清单、宿主交互、渲染或样式时 |
 | [STORE-REVIEW.md](../STORE-REVIEW.md) | 商店身份、依赖、files/network 能力与失败边界 | manifest、能力、依赖或商店审查变化时 |
 | [#1195 3.3.0 复检材料](reviews/store-1195-20261022/README.md) | 当前运行依赖树、制品完整性和能力说明；等待 Store 独立裁定 | 当前固定源复检时 |
 | [#1195 供应链审核](reviews/store-1195-20261017/SUPPLY-CHAIN-REVIEW.md) / [能力审核](reviews/store-1195-20261017/CAPABILITY-REVIEW.md) | 已发布 3.2.2 固定提交的两项审核证据、实际解析差异和未获商城批准的边界 | 维护者正式审阅登记或后续固定源复核时 |
@@ -79,7 +80,8 @@ git diff --check
 - `pnpm build` 生成受版本控制且会进入发布包的 `lib/`；只修改 `src/` 而不刷新发布产物，会导致源码与安装包不一致。
 - `pnpm test` 覆盖设置、控制器、壁纸竞态、样式契约、会话标题和真实 Cordis/DSH 声明的自动化回归。
 - `pnpm check` 执行 TypeScript、资源、对比度和包结构检查。
-- `pnpm pack:check` 只检查 npm pack 内容，不代表已经发布，也不代表真实 DSH Web 已加载成功。
+- `pnpm pack:check` 对照独立白名单检查 npm 打包清单。新增或删除源码模块时同步维护其声明文件和映射清单。
+- `pnpm test:e2e` 使用当前构建的本地包，在隔离 DSH Web 中执行 Chrome 交互测试。按[测试指南](TESTING.md)准备环境。
 - `pnpm audit` 检查完整开发依赖图，`pnpm audit --prod` 检查插件生产依赖；这两项均不代表外部 DSH CLI 安装的宿主依赖已核验。
 
 涉及视觉或交互的改动还应在真实 DSH Web 中验证。重点覆盖早/午/晚、浅/深、Settings、sidebar、composer、菜单、代码块 sticky/滚动、窄窗口和 `reduceMotion`。0.2.0-rc.2 已在隔离的 Windows DSH Web 中复测场景切换、100% 壁纸下的侧栏，以及关闭态设置行。用户于 2026-10-01 确认当时 `3.2.2` 状态在 WSL Ubuntu 的状态测试与真实模型流式回复均正常；具体证据与各轮验证边界见 [COMPATIBILITY.md](COMPATIBILITY.md)。

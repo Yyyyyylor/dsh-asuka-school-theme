@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 
-const styles = readFileSync(new URL('../src/client/styles.ts', import.meta.url), 'utf8')
+const styles = readFileSync(new URL('../src/client/styles/tokens.ts', import.meta.url), 'utf8')
 const codeBanners = [...styles.matchAll(/--asuka-glass-code-banner: (#[\dA-F]{6});/g)]
 if (codeBanners.length !== 3) throw new Error('Expected three scene code-banner colors')
 const bannerLabels = [...styles.matchAll(/--asuka-code-banner-muted: (#[\dA-F]{6});/g)].map(([, value]) => value)

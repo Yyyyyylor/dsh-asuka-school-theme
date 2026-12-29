@@ -127,6 +127,13 @@ by the host; the adapter restores only label values it still owns.
 
 ## Appearance isolation
 
+`styles.ts` assembles ordered fragments from `styles/` into a single stylesheet
+and manages the separate reduced-motion sheet. The order preserves overrides
+across shared surfaces, native layouts and plugin controls. Neither the
+fragments nor their imports install styles. Keep host selectors shared through
+`host-selectors.ts`. Follow [the regression procedure](TESTING.md) when moving
+rules across fragments or adding declaration files to the package.
+
 The controller owns the rounded-refraction enhancement in
 `liquid-glass.ts`. It consumes decoded wallpaper state published by the existing
 wallpaper runtime and renders wallpaper refraction on structural surfaces,

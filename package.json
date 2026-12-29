@@ -64,7 +64,10 @@
     "build:types": "tsc --emitDeclarationOnly",
     "check": "tsc --noEmit && node scripts/check-assets.mjs && node scripts/check-contrast.mjs && node scripts/check-package.mjs",
     "test": "vitest run",
-    "pack:check": "npm pack --dry-run"
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:e2e:glass": "node tests/e2e/run.mjs glass",
+    "test:e2e:visual": "node tests/e2e/run.mjs visual",
+    "pack:check": "node scripts/check-pack.mjs"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.3.0",

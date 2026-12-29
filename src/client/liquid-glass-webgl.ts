@@ -71,23 +71,30 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string):
 
 function createProgram(gl: WebGLRenderingContext, fragment: string, uniforms: readonly string[]): ProgramBundle {
   const vertex = compileShader(gl, gl.VERTEX_SHADER, QUAD_VERTEX_SHADER)
-  const pixel = compileShader(gl, gl.FRAGMENT_SHADER, fragment)
-  const program = gl.createProgram()
-  if (program === null) throw new Error('Unable to allocate liquid-glass program')
-  gl.attachShader(program, vertex)
-  gl.attachShader(program, pixel)
-  gl.linkProgram(program)
-  gl.deleteShader(vertex)
-  gl.deleteShader(pixel)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    const message = gl.getProgramInfoLog(program) ?? 'Unknown liquid-glass program link failure'
-    gl.deleteProgram(program)
-    throw new Error(message)
-  }
-  return {
-    program,
-    position: gl.getAttribLocation(program, 'aPosition'),
-    uniforms: Object.fromEntries(uniforms.map(name => [name, gl.getUniformLocation(program, name)])),
+  let pixel: WebGLShader | undefined
+  let program: WebGLProgram | null = null
+  try {
+    pixel = compileShader(gl, gl.FRAGMENT_SHADER, fragment)
+    program = gl.createProgram()
+    if (program === null) throw new Error('Unable to allocate liquid-glass program')
+    gl.attachShader(program, vertex)
+    gl.attachShader(program, pixel)
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program) ?? 'Unknown liquid-glass program link failure')
+    }
+    const linked = program
+    return {
+      program,
+      position: gl.getAttribLocation(program, 'aPosition'),
+      uniforms: Object.fromEntries(uniforms.map(name => [name, gl.getUniformLocation(linked, name)])),
+    }
+  } catch (error) {
+    if (program) gl.deleteProgram(program)
+    throw error
+  } finally {
+    gl.deleteShader(vertex)
+    if (pixel) gl.deleteShader(pixel)
   }
 }
 
@@ -161,8 +168,8 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
   gl.bindBuffer(gl.ARRAY_BUFFER, quad)
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW)
 
-  let wallpaperProgram: ProgramBundle
-  let blurProgram: ProgramBundle
+  let wallpaperProgram: ProgramBundle | undefined
+  let blurProgram: ProgramBundle | undefined
   let glassProgram: ProgramBundle
   try {
     wallpaperProgram = createProgram(gl, WALLPAPER_FRAGMENT_SHADER, [
@@ -174,6 +181,8 @@ export function createLiquidGlassWebGL(root: Document, onContextLost: () => void
       'uLiveBackdrop', 'uCrossfade', 'uLight', 'uLightActive', 'uRipples[0]', 'uInnerEdge', 'uDetailSpecScale', 'uDetailFilmScale',
     ])
   } catch {
+    if (blurProgram) gl.deleteProgram(blurProgram.program)
+    if (wallpaperProgram) gl.deleteProgram(wallpaperProgram.program)
     gl.deleteBuffer(quad)
     return
   }
